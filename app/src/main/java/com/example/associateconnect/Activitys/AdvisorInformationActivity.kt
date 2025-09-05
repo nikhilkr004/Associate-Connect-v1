@@ -252,7 +252,8 @@ class AdvisorInformationActivity : AppCompatActivity(), CertificateAdapter.OnIma
                 "specializations" to selectedSpecializations,
                 "certifications" to imageUrls,
                 "userId" to userId,
-                "timestamp" to System.currentTimeMillis()
+                "timestamp" to System.currentTimeMillis(),
+                "profileimage" to "null"
             )
 
             db.collection("advisors").document(userId)
