@@ -1,48 +1,64 @@
 package com.example.associateconnect.Adapters
 
-
 import android.net.Uri
 import android.view.LayoutInflater
 import android.view.View
-
 import android.view.ViewGroup
 import android.widget.ImageView
+import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
-import com.bumptech.glide.Glide
 import com.example.associateconnect.R
 
 class CertificateAdapter(
-    val imageUris: MutableList<Uri>,
-    private val onImageRemoveListener: OnImageRemoveListener
-) : RecyclerView.Adapter<CertificateAdapter.ImageViewHolder>() {
+    private val pdfUris: MutableList<Uri>,
+    private val pdfNames: MutableList<String>,
+    private val onPdfRemoveListener: OnPdfRemoveListener
+) : RecyclerView.Adapter<CertificateAdapter.PdfViewHolder>() {
 
-    interface OnImageRemoveListener {
-        fun onImageRemoved(position: Int)
-
+    interface OnPdfRemoveListener {
+        fun onPdfRemoved(position: Int)
     }
 
-    inner class ImageViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
-        val imageView: ImageView = itemView.findViewById(R.id.imageView)
+    inner class PdfViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
+        val pdfIcon: ImageView = itemView.findViewById(R.id.pdfIcon)
+        val pdfName: TextView = itemView.findViewById(R.id.pdfName)
         val removeButton: ImageView = itemView.findViewById(R.id.removeButton)
     }
 
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ImageViewHolder {
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): PdfViewHolder {
         val view = LayoutInflater.from(parent.context)
             .inflate(R.layout.item_image, parent, false)
-        return ImageViewHolder(view)
+        return PdfViewHolder(view)
     }
 
-    override fun onBindViewHolder(holder: ImageViewHolder, position: Int) {
-        val uri = imageUris[position]
+    override fun onBindViewHolder(holder: PdfViewHolder, position: Int) {
+        val pdfName = pdfNames.getOrNull(position) ?: "Certificate_${position + 1}"
 
-        Glide.with(holder.itemView.context)
-            .load(uri)
-            .into(holder.imageView)
+        holder.pdfName.text = pdfName
 
         holder.removeButton.setOnClickListener {
-            onImageRemoveListener.onImageRemoved(position)
+            onPdfRemoveListener.onPdfRemoved(position)
+        }
+
+        // Optional: Add click to view PDF
+        holder.itemView.setOnClickListener {
+            // You can implement PDF viewer here
         }
     }
 
-    override fun getItemCount(): Int = imageUris.size
+    override fun getItemCount(): Int = pdfUris.size
+
+    fun addPdf(uri: Uri, name: String) {
+        pdfUris.add(uri)
+        pdfNames.add(name)
+        notifyItemInserted(pdfUris.size - 1)
+    }
+
+    fun removePdf(position: Int) {
+        if (position in 0 until pdfUris.size) {
+            pdfUris.removeAt(position)
+            pdfNames.removeAt(position)
+            notifyItemRemoved(position)
+        }
+    }
 }

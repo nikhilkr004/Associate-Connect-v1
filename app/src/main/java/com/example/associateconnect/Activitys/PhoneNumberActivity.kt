@@ -93,7 +93,7 @@ class PhoneNumberActivity : AppCompatActivity() {
 
             val message = when (e) {
                 is FirebaseAuthInvalidCredentialsException -> "Invalid number format"
-                is FirebaseTooManyRequestsException -> "Too many requests. Try again later."
+//                is FirebaseTooManyRequestsException -> "Too many requests. Try again later."
                 else -> e.localizedMessage ?: "Verification failed"
             }
 

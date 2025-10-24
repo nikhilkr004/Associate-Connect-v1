@@ -1,5 +1,6 @@
 package com.example.associateconnect
 
+import android.app.AlertDialog
 import android.app.Dialog
 import android.content.Context
 import android.graphics.Color
@@ -97,6 +98,23 @@ object DialogUtils {
         "Real Estate"
         // Add more as needed
     )
+    fun showCertificationSelectionDialog(
+        context: Context,
+        certifications: List<String>,
+        onCertificationSelected: (String) -> Unit
+    ) {
+        val dialog = AlertDialog.Builder(context)
+            .setTitle("Select Certification Type")
+            .setItems(certifications.toTypedArray()) { _, which ->
+                onCertificationSelected(certifications[which])
+            }
+            .setNegativeButton("Cancel") { dialog, _ ->
+                dialog.dismiss()
+            }
+            .create()
+
+        dialog.show()
+    }
 
 
 }

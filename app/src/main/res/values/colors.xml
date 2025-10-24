@@ -8,7 +8,7 @@
     <color name="primary">#013B92</color>
     <color name="purple_500">#673AB7</color>
 
-
+    <color name="light_gray">#F2F2F2</color>
 
     <!-- Chip Colors -->
     <color name="chip_selected">#E3F2FD</color>

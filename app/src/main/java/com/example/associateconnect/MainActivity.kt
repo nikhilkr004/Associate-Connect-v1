@@ -28,27 +28,31 @@ class MainActivity : AppCompatActivity() {
             insets
         }
 
-//        setupBottomNavigation()
-//        loadFragment(HomeFragment()) // Load default fragment
+        setupBottomNavigation()
+
+        // Load the default fragment
+        if (savedInstanceState == null) {
+            supportFragmentManager.beginTransaction()
+                .replace(R.id.fragment_container, HomeFragment.newInstance())
+                .commit()
+        }
     }
 
-//    private fun setupBottomNavigation() {
-//        bottomNavigation = binding.bottomNavigation
-//        bottomNavigation.setOnNavigationItemSelectedListener { item ->
-//            when (item.itemId) {
-//                R.id.homeFragment -> {
-//                    loadFragment(HomeFragment())
-//                    true
-//                }
-//                R.id.profileFragment -> {
-//                    loadFragment(ProfileFragment())
-//                    true
-//                }
-//
-//                else -> false
-//            }
-//        }
-//    }
+    private fun setupBottomNavigation() {
+        binding.bottomNavigation.setOnNavigationItemSelectedListener { item ->
+            when (item.itemId) {
+                R.id.homeFragment -> {
+                    loadFragment(HomeFragment.newInstance())
+                    true
+                }
+                R.id.homeFragment -> {
+                    loadFragment(ProfileFragment.newInstance())
+                    true
+                }
+                else -> false
+            }
+        }
+    }
 
     private fun loadFragment(fragment: Fragment) {
         supportFragmentManager.beginTransaction()
