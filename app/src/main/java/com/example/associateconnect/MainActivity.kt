@@ -6,57 +6,68 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.Fragment
-import com.example.associateconnect.Fragments.HomeFragment
-import com.example.associateconnect.Fragments.ProfileFragment
+import com.example.associateconnect.Fragments.*
 import com.example.associateconnect.databinding.ActivityMainBinding
-import com.google.android.material.bottomnavigation.BottomNavigationView
+import com.qamar.curvedbottomnaviagtion.CurvedBottomNavigation
 
 class MainActivity : AppCompatActivity() {
     private val binding by lazy {
         ActivityMainBinding.inflate(layoutInflater)
     }
-    private lateinit var bottomNavigation: BottomNavigationView
-
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContentView(binding.root)
+
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
             insets
         }
 
-        setupBottomNavigation()
-
-        // Load the default fragment
-        if (savedInstanceState == null) {
-            supportFragmentManager.beginTransaction()
-                .replace(R.id.fragment_container, HomeFragment.newInstance())
-                .commit()
-        }
+        setupCurvedBottomNavigation()
     }
 
-    private fun setupBottomNavigation() {
-        binding.bottomNavigation.setOnNavigationItemSelectedListener { item ->
-            when (item.itemId) {
-                R.id.homeFragment -> {
-                    loadFragment(HomeFragment.newInstance())
-                    true
-                }
-                R.id.homeFragment -> {
-                    loadFragment(ProfileFragment.newInstance())
-                    true
-                }
-                else -> false
+    private fun setupCurvedBottomNavigation() {
+        val bottomNavigation = findViewById<CurvedBottomNavigation>(R.id.bottomNavigation)
+
+        // Add menu items
+        bottomNavigation.add(
+            CurvedBottomNavigation.Model(
+                id = 1,
+                title = "",
+                icon = R.drawable.home
+            )
+        )
+
+
+
+        bottomNavigation.add(
+            CurvedBottomNavigation.Model(
+                id = 2,
+                title = "",
+                icon = R.drawable.user
+            )
+        )
+
+        // Set click listener
+        bottomNavigation.setOnClickMenuListener { model ->
+            when (model.id) {
+                1 -> replaceFragment(HomeFragment())
+                2 -> replaceFragment(ProfileFragment())
             }
         }
+
+        // Set default selected item
+        bottomNavigation.show(1)
+        replaceFragment(HomeFragment())
     }
 
-    private fun loadFragment(fragment: Fragment) {
-        supportFragmentManager.beginTransaction()
-            .replace(R.id.fragment_container, fragment)
+    private fun replaceFragment(fragment: Fragment) {
+        supportFragmentManager
+            .beginTransaction()
+            .replace(R.id.fragment, fragment) // Make sure ID matches your XML
             .commit()
     }
 }

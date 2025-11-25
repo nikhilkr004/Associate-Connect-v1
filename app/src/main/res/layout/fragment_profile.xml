@@ -285,7 +285,7 @@
                 android:layout_marginTop="@dimen/_8sdp"
                 android:gravity="center"
                 android:text="200"
-                android:textColor="@color/primary"
+                android:textColor="@color/colorPrimary"
                 android:textSize="24sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -296,7 +296,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_margin="@dimen/_16sdp"
-            android:background="@color/primary"
+            android:background="@color/colorPrimary"
             android:elevation="@dimen/_4sdp"
             android:padding="@dimen/_16sdp"
             android:text="Book Appointment"

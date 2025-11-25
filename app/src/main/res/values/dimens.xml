@@ -1,0 +1,11 @@
+<resources>
+    <!-- Standard heights -->
+    <dimen name="bottom_nav_height_standard">56dp</dimen>
+    <dimen name="bottom_nav_height_compact">48dp</dimen>
+    <dimen name="bottom_nav_height_very_compact">100dp</dimen>
+
+    <!-- Icon sizes -->
+    <dimen name="icon_size_standard">24dp</dimen>
+    <dimen name="icon_size_compact">20dp</dimen>
+    <dimen name="icon_size_very_compact">25dp</dimen>
+</resources>

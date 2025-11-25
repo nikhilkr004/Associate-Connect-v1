@@ -16,7 +16,7 @@ data class AdvisorDataClass (
     val status: String = "",
     val timestamp: Long = 0,
     val profileimage: String = "",
-    val isactive: String = "",
+//    val isactive: String = "",
 
     // 🔥 NEW FIELDS FOR COMPLETE FUNCTIONALITY:
 
@@ -68,13 +68,9 @@ data class AdvisorDataClass (
     val updatedAt: Long = System.currentTimeMillis(),
     val lastLogin: Long = 0
 ) {
-    // Helper method to check if advisor is active
-    fun isActive(): Boolean = status == "active" && isactive == "true"
 
-    // Check if available for scheduling
-    fun isAvailableForAppointments(): Boolean {
-        return isActive() && maxDailyAppointments > 0
-    }
+
+
 
     // Get full professional title
     fun getProfessionalTitle(): String {
