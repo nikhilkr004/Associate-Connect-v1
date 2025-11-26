@@ -26,6 +26,7 @@
     <!-- Permissions -->
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    
     <application
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -36,6 +37,7 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.AssociateConnect"
         tools:targetApi="31">
+        
         <activity
             android:name=".Activitys.AdvisorVideoCallActivity"
             android:screenOrientation="portrait"
@@ -43,37 +45,50 @@
             android:exported="false"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:hardwareAccelerated="true"  />
+        
         <activity
             android:name=".Activitys.AdvisorOnboardingActivity"
             android:exported="false" />
+        
         <activity
             android:name=".Activitys.AdvisorInformationActivity"
             android:exported="false" />
+        
         <activity
             android:name=".Activitys.OTPActivity"
             android:exported="false" />
+        
         <activity
             android:name=".Activitys.PhoneNumberActivity"
             android:exported="false" />
+        
         <activity
             android:name=".Activitys.SplashScreenActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
-
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        
         <activity
             android:name=".MainActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:launchMode="singleTop" />
 
-
-
+        <!-- Firebase Cloud Messaging Service -->
+        <service
+            android:name=".Notification.AdvisorFCMService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.messaging.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
 
         <meta-data
             android:name="preloaded_fonts"
             android:resource="@array/preloaded_fonts" />
+        
         <meta-data
             android:name="firebase_auth_force_recaptcha_flow"
             android:value="false" />
@@ -81,13 +96,7 @@
         <!-- Notification Channels -->
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
-            android:value="advisor_calls_channel" />
-
-        <meta-data
-            android:name="io.agora.rtc.sdk.full"
-            android:value="true" />
-
-
+            android:value="advisor_session_alerts" />
 
     </application>
 

@@ -32,7 +32,6 @@ class HomeFragment : Fragment() {
 
     private var _binding: FragmentHomeBinding? = null
     private val binding get() = _binding!!
-    private lateinit var notificationListener: AdvisorAlertManager
     private lateinit var db: FirebaseFirestore
     private lateinit var sharedPreferences: SharedPreferences
     private lateinit var bookingManager: AdvisorBookingManager
@@ -66,21 +65,11 @@ class HomeFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
 
         try {
+            binding.profileImage.setOnClickListener {
+                startActivity(Intent(requireContext(), AdvisorOnboardingActivity::class.java))
+            }
             setupFirebase()
             setupBookingRecyclerView()
-            setupClickListeners()
-            loadCurrentStatus()
-            setupRealTimeBookingListener()
-
-
-            // Start notification listener
-            notificationListener = AdvisorAlertManager(requireContext())
-            notificationListener.startAlertMonitoring()
-
-            handleNotificationIntent()
-
-
-
         } catch (e: Exception) {
             Log.e("HomeFragment", "Error in onViewCreated: ${e.message}")
             showToast("Error initializing app")
@@ -254,7 +243,13 @@ class HomeFragment : Fragment() {
                                 }
                                 startActivity(intent)
 
-                                sendCallNotificationToUser(booking.studentId, callId, currentAdvisor.displayName ?: "Advisor")
+                                sendCallNotificationToUser(
+                                    booking.studentId, 
+                                    callId, 
+                                    currentAdvisor.displayName ?: "Advisor",
+                                    channelName,
+                                    currentAdvisor.uid
+                                )
                                 showToast("Calling ${booking.studentName}...")
                             } else {
                                 showToast("Failed to update booking status")
@@ -274,15 +269,18 @@ class HomeFragment : Fragment() {
         }
     }
 
-    private fun sendCallNotificationToUser(userId: String, callId: String, advisorName: String) {
+    private fun sendCallNotificationToUser(userId: String, callId: String, advisorName: String, channelName: String, advisorId: String) {
         try {
             val notificationData = hashMapOf(
                 "type" to "incoming_video_call",
                 "callId" to callId,
                 "advisorName" to advisorName,
+                "advisorId" to advisorId,
+                "channelName" to channelName,
                 "timestamp" to FieldValue.serverTimestamp(),
                 "status" to "waiting",
-                "message" to "$advisorName is calling you for video consultation"
+                "message" to "$advisorName is calling you for video consultation",
+                "priority" to "high" // Critical for background delivery
             )
 
             db.collection("users")
@@ -746,19 +744,7 @@ class HomeFragment : Fragment() {
         } catch (e: Exception) {
             Log.e("HomeFragment", "Error in onResume: ${e.message}")
         }
-    }
 
-    override fun onDestroyView() {
-        super.onDestroyView()
-        try {
-            notificationListener.stopAlertMonitoring()
-            statusListener?.remove()
-            bookingListener?.remove()
-            callResponseListener?.remove()
-            _binding = null
-        } catch (e: Exception) {
-            Log.e("HomeFragment", "Error in onDestroyView: ${e.message}")
-        }
     }
 
     companion object {

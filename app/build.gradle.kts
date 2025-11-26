@@ -17,26 +17,28 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-
-        // Add these for size optimization
         multiDexEnabled = true
-        resConfigs("en", "hi") // Keep only English and Hindi
+        resConfigs("en", "hi")
     }
 
     buildTypes {
         release {
-            isMinifyEnabled = true // ✅ Change to true
-            isShrinkResources = true // ✅ Add this
-            isCrunchPngs = true // ✅ Add this
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
         }
-        debug {
-            isMinifyEnabled = false
-            isShrinkResources = false
+    }
 
+    // ⭐ HUGE SIZE REDUCTION (40–60%)
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("armeabi-v7a", "arm64-v8a")
+            isUniversalApk = false
         }
     }
 
@@ -50,12 +52,12 @@ android {
     }
 
     buildFeatures {
-        dataBinding = true
         viewBinding = true
+        // ✅ ADD THIS LINE TO FIX THE ERROR
+        dataBinding = true
     }
 
-
-    // ✅ Add packaging options to exclude unnecessary files
+    // ✅ ADD PACKAGING OPTIONS
     packaging {
         resources {
             excludes += setOf(
@@ -70,7 +72,7 @@ android {
 }
 
 dependencies {
-    // Android Core (Keep these)
+    // Android Core
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
     implementation(libs.material)
@@ -79,50 +81,43 @@ dependencies {
     implementation(libs.androidx.navigation.fragment.ktx)
     implementation(libs.androidx.navigation.ui.ktx)
 
-    // Firebase (Optimized - remove duplicates)
-    // Firebase Core
-    implementation(platform("com.google.firebase:firebase-bom:32.7.0")) // ✅ Update to latest
+    // Firebase
+    implementation(platform("com.google.firebase:firebase-bom:32.7.0"))
     implementation("com.google.firebase:firebase-auth-ktx")
     implementation("com.google.firebase:firebase-firestore-ktx")
     implementation("com.google.firebase:firebase-storage-ktx")
-    // FCM Dependencies
-    implementation ("com.google.firebase:firebase-messaging:23.2.")
+    implementation("com.google.firebase:firebase-messaging-ktx:23.2.1")
 
-    // ✅ Agora - Optimized for Video + Audio
-    implementation("io.agora.rtc:full-sdk:4.6.0") {
-        exclude(group = "com.squareup.okhttp3", module = "okhttp")
-        exclude(group = "com.squareup.okio", module = "okio")
-        exclude(group = "com.google.code.gson", module = "gson")
-    }
+    // ⭐ ZegoCloud – Express Video SDK
+    implementation("im.zego:express-video:+")
 
-    // ✅ MultiDex for older devices
+    // MultiDex for older devices
     implementation("androidx.multidex:multidex:2.0.1")
 
-    // ✅ WorkManager for background tasks (Keep this)
+    // WorkManager for background tasks
     implementation("androidx.work:work-runtime-ktx:2.9.0")
 
-    // ✅ UI Libraries (Keep these but check if all are used)
+    // UI Libraries
     implementation("com.intuit.sdp:sdp-android:1.1.1")
     implementation("de.hdodenhof:circleimageview:3.1.0")
     implementation("com.google.android.flexbox:flexbox:3.0.0")
     implementation("com.github.qamarelsafadi:CurvedBottomNavigation:0.1.3")
 
-    implementation("com.github.bumptech.glide:glide:5.0.4")
-    // ✅ Lottie Animation (Keep if heavily used, else remove)
+    // Image Loading
+    implementation("com.github.bumptech.glide:glide:4.15.1")
+    annotationProcessor("com.github.bumptech.glide:compiler:4.15.1")
+
+    // Animation
     implementation("com.airbnb.android:lottie:6.1.0")
 
-    // ✅ GSON (Keep if needed for serialization)
-    implementation("com.google.code.gson:gson:2.10.1") // ✅ Update to latest
+    // JSON Parsing
+    implementation("com.google.code.gson:gson:2.10.1")
 
-    // Testing (Keep these)
+    // Testing
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
 
-    // AndroidX Core (NOTIFICATION KE LIYE IMPORTANT)
-    implementation ("androidx.core:core-ktx:1.12.0")
-
-    // AndroidX WorkManager (Background tasks ke liye)
-    implementation ("androidx.work:work-runtime-ktx:2.8.1")
-
+    // AndroidX Core
+    implementation("androidx.core:core-ktx:1.12.0")
 }

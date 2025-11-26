@@ -49,12 +49,13 @@ class AdvisorOnboardingActivity : AppCompatActivity() {
         }
         preferencesHelper = PreferencesHelper(this)
 
-        // Check if onboarding already completed
-        if (preferencesHelper.isOnboardingComplete()) {
-            startActivity(Intent(this, MainActivity::class.java))
-            finish()
-            return
-        }
+//        // Check if onboarding already completed
+//        if (preferencesHelper.isOnboardingComplete()) {
+//            startActivity(Intent(this, MainActivity::class.java))
+//            finish()
+//
+//            return
+//        }
 
         // 🔥 IMPORTANT: Pehle Firebase se existing data load karo
         loadExistingDataFromFirebase()

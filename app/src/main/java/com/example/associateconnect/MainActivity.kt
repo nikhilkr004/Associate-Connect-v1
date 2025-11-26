@@ -1,14 +1,24 @@
 package com.example.associateconnect
 
+import android.content.Intent
+import android.os.Build
 import android.os.Bundle
+import android.util.Log
+import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.Fragment
-import com.example.associateconnect.Fragments.*
+import com.example.associateconnect.Fragments.HomeFragment
+import com.example.associateconnect.Fragments.ProfileFragment
+import com.example.associateconnect.Notification.FCMTokenManager
 import com.example.associateconnect.databinding.ActivityMainBinding
 import com.qamar.curvedbottomnaviagtion.CurvedBottomNavigation
+
+
 
 class MainActivity : AppCompatActivity() {
     private val binding by lazy {
@@ -20,13 +30,81 @@ class MainActivity : AppCompatActivity() {
         enableEdgeToEdge()
         setContentView(binding.root)
 
+        // Handle Window Insets
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
             insets
         }
 
+        // Setup Navigation
         setupCurvedBottomNavigation()
+
+        // Notification Setup
+        checkAndRequestNotificationPermission()
+        registerFCMToken()
+        
+        // Handle notification intent if app launched from notification
+        handleNotificationIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleNotificationIntent(intent)
+    }
+
+    private fun checkAndRequestNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (ContextCompat.checkSelfPermission(
+                    this,
+                    android.Manifest.permission.POST_NOTIFICATIONS
+                ) != android.content.pm.PackageManager.PERMISSION_GRANTED
+            ) {
+                ActivityCompat.requestPermissions(
+                    this,
+                    arrayOf(android.Manifest.permission.POST_NOTIFICATIONS),
+                    1001
+                )
+            }
+        }
+    }
+
+    private fun registerFCMToken() {
+        FCMTokenManager.registerFCMToken(
+            onSuccess = {
+                Log.d("MainActivity", "✅ FCM Token registered successfully")
+            },
+            onFailure = { e ->
+                Log.e("MainActivity", "❌ Failed to register FCM token: ${e.message}")
+            }
+        )
+    }
+
+    private fun handleNotificationIntent(intent: Intent?) {
+        intent?.let {
+            val type = it.getStringExtra("notification_type")
+            val studentName = it.getStringExtra("student_name")
+            
+            if (type != null) {
+                Log.d("MainActivity", "🔔 Notification clicked: Type=$type, Student=$studentName")
+                
+                when (type) {
+                    "instant_booking" -> {
+                        // Navigate to Home or specific booking details
+                        replaceFragment(HomeFragment())
+                        Toast.makeText(this, "New Request from $studentName", Toast.LENGTH_LONG).show()
+                    }
+                    "session_reminder" -> {
+                        replaceFragment(HomeFragment())
+                        Toast.makeText(this, "Session Reminder: $studentName", Toast.LENGTH_LONG).show()
+                    }
+                    else -> {
+                        // Default navigation
+                    }
+                }
+            }
+        }
     }
 
     private fun setupCurvedBottomNavigation() {
@@ -40,8 +118,6 @@ class MainActivity : AppCompatActivity() {
                 icon = R.drawable.home
             )
         )
-
-
 
         bottomNavigation.add(
             CurvedBottomNavigation.Model(
@@ -64,10 +140,27 @@ class MainActivity : AppCompatActivity() {
         replaceFragment(HomeFragment())
     }
 
+    private lateinit var notificationListener: com.example.associateconnect.Notification.AdvisorAlertManager
+
+    override fun onStart() {
+        super.onStart()
+        // Start monitoring for notifications when app is in foreground
+        notificationListener = com.example.associateconnect.Notification.AdvisorAlertManager(this)
+        notificationListener.startAlertMonitoring()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // Stop monitoring when app goes to background
+        if (::notificationListener.isInitialized) {
+            notificationListener.stopAlertMonitoring()
+        }
+    }
+
     private fun replaceFragment(fragment: Fragment) {
         supportFragmentManager
             .beginTransaction()
-            .replace(R.id.fragment, fragment) // Make sure ID matches your XML
+            .replace(R.id.fragment, fragment)
             .commit()
     }
 }
