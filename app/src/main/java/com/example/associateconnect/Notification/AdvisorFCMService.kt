@@ -97,7 +97,7 @@ class AdvisorFCMService : FirebaseMessagingService() {
         Log.d(TAG, "🆔 Booking ID: $bookingId")
         
         when (notificationType) {
-            "instant_booking" -> {
+            "instant_booking", "booking_request" -> {
                 showNotification(
                     title = "New Session Request 🎯",
                     body = "$studentName wants to connect with you",

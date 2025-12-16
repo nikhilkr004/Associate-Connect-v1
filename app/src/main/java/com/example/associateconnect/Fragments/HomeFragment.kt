@@ -70,6 +70,7 @@ class HomeFragment : Fragment() {
             }
             setupFirebase()
             setupBookingRecyclerView()
+            setupClickListeners()
         } catch (e: Exception) {
             Log.e("HomeFragment", "Error in onViewCreated: ${e.message}")
             showToast("Error initializing app")
@@ -77,7 +78,7 @@ class HomeFragment : Fragment() {
     }
 
     private fun handleNotificationIntent() {
-        activity?.intent?.extras?.let { extras ->  // ✅ activity?.intent use karein
+        activity?.intent?.extras?.let { extras ->
             if (extras.containsKey("notification_type")) {
                 val bookingId = extras.getString("booking_id")
                 val userName = extras.getString("user_name")
@@ -89,6 +90,7 @@ class HomeFragment : Fragment() {
             }
         }
     }
+
     private fun showBookingNotificationDialog(bookingId: String, userName: String? = null) {
         try {
             android.app.AlertDialog.Builder(requireContext())
@@ -115,7 +117,6 @@ class HomeFragment : Fragment() {
             if (currentAdvisorId.isEmpty()) {
                 Log.w("HomeFragment", "No current user found")
                 showToast("Please login again")
-                // You might want to redirect to login here
             }
         } catch (e: Exception) {
             Log.e("HomeFragment", "Error setting up Firebase: ${e.message}")
@@ -177,8 +178,6 @@ class HomeFragment : Fragment() {
         }
     }
 
-    // 🔥 VIDEO CALL FEATURE IMPLEMENTATION
-
     private fun initiateVideoCallToStudent(booking: AdvisorBookingDataClass) {
         try {
             AlertDialog.Builder(requireContext())
@@ -209,25 +208,25 @@ class HomeFragment : Fragment() {
                 return
             }
 
-            val callId = db.collection("videoCalls").document().id
-            val channelName = "ASSOCIATE_${System.currentTimeMillis()}"
+            val callId = java.util.UUID.randomUUID().toString()
+            val channelName = "call_$callId"
 
-            val videoCallData = hashMapOf(
+            val callData = hashMapOf(
                 "id" to callId,
-                "advisorId" to currentAdvisor.uid,
-                "userId" to booking.studentId,
-                "userName" to booking.studentName,
+                "callerId" to currentAdvisor.uid,
+                "receiverId" to booking.studentId,
+                "advisorName" to (currentAdvisor.displayName ?: "Advisor"),
                 "channelName" to channelName,
                 "status" to "initiated",
-                "callStartTime" to FieldValue.serverTimestamp(),
-                "createdBy" to "advisor",
-                "bookingId" to booking.bookingId,
+                "timestamp" to FieldValue.serverTimestamp(),
+                "type" to "call_offer",
+                "notificationType" to "video_call",
+                "priority" to "high",
                 "callType" to "video"
             )
 
-            db.collection("videoCalls")
-                .document(callId)
-                .set(videoCallData)
+            db.collection("videoCalls").document(callId)
+                .set(callData)
                 .addOnSuccessListener {
                     try {
                         bookingManager.markBookingAsInProgress(booking.bookingId) { success ->
@@ -242,14 +241,6 @@ class HomeFragment : Fragment() {
                                     putExtra("BOOKING_ID", booking.bookingId)
                                 }
                                 startActivity(intent)
-
-                                sendCallNotificationToUser(
-                                    booking.studentId, 
-                                    callId, 
-                                    currentAdvisor.displayName ?: "Advisor",
-                                    channelName,
-                                    currentAdvisor.uid
-                                )
                                 showToast("Calling ${booking.studentName}...")
                             } else {
                                 showToast("Failed to update booking status")
@@ -266,32 +257,6 @@ class HomeFragment : Fragment() {
         } catch (e: Exception) {
             Log.e("HomeFragment", "Error in startVideoCallWithStudent: ${e.message}")
             showToast("Error starting call")
-        }
-    }
-
-    private fun sendCallNotificationToUser(userId: String, callId: String, advisorName: String, channelName: String, advisorId: String) {
-        try {
-            val notificationData = hashMapOf(
-                "type" to "incoming_video_call",
-                "callId" to callId,
-                "advisorName" to advisorName,
-                "advisorId" to advisorId,
-                "channelName" to channelName,
-                "timestamp" to FieldValue.serverTimestamp(),
-                "status" to "waiting",
-                "message" to "$advisorName is calling you for video consultation",
-                "priority" to "high" // Critical for background delivery
-            )
-
-            db.collection("users")
-                .document(userId)
-                .collection("notifications")
-                .add(notificationData)
-                .addOnFailureListener { e ->
-                    Log.e("VideoCall", "Failed to send notification: ${e.message}")
-                }
-        } catch (e: Exception) {
-            Log.e("HomeFragment", "Error sending notification: ${e.message}")
         }
     }
 
@@ -349,8 +314,6 @@ class HomeFragment : Fragment() {
             Log.e("HomeFragment", "Error setting up call response listener: ${e.message}")
         }
     }
-
-    // 🔥 EXISTING FUNCTIONS (With try-catch)
 
     private fun loadCurrentStatus() {
         try {
@@ -556,8 +519,6 @@ class HomeFragment : Fragment() {
             Log.e("HomeFragment", "Error updating additional UI: ${e.message}")
         }
     }
-
-    // BOOKING RELATED FUNCTIONS
 
     private fun loadRecentBookings() {
         try {

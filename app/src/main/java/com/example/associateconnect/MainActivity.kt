@@ -18,8 +18,6 @@ import com.example.associateconnect.Notification.FCMTokenManager
 import com.example.associateconnect.databinding.ActivityMainBinding
 import com.qamar.curvedbottomnaviagtion.CurvedBottomNavigation
 
-
-
 class MainActivity : AppCompatActivity() {
     private val binding by lazy {
         ActivityMainBinding.inflate(layoutInflater)
@@ -41,6 +39,7 @@ class MainActivity : AppCompatActivity() {
         setupCurvedBottomNavigation()
 
         // Notification Setup
+        createNotificationChannel()
         checkAndRequestNotificationPermission()
         registerFCMToken()
         
@@ -52,6 +51,22 @@ class MainActivity : AppCompatActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         handleNotificationIntent(intent)
+    }
+
+    private fun createNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channelId = "advisor_session_alerts"
+            val channelName = "Session Alerts"
+            val channelDescription = "Notifications for new session bookings"
+            val importance = android.app.NotificationManager.IMPORTANCE_HIGH
+            val channel = android.app.NotificationChannel(channelId, channelName, importance).apply {
+                description = channelDescription
+                enableLights(true)
+                enableVibration(true)
+            }
+            val notificationManager = getSystemService(android.app.NotificationManager::class.java)
+            notificationManager?.createNotificationChannel(channel)
+        }
     }
 
     private fun checkAndRequestNotificationPermission() {
@@ -90,7 +105,7 @@ class MainActivity : AppCompatActivity() {
                 Log.d("MainActivity", "🔔 Notification clicked: Type=$type, Student=$studentName")
                 
                 when (type) {
-                    "instant_booking" -> {
+                    "instant_booking", "booking_request" -> {
                         // Navigate to Home or specific booking details
                         replaceFragment(HomeFragment())
                         Toast.makeText(this, "New Request from $studentName", Toast.LENGTH_LONG).show()

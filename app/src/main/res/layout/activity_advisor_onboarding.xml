@@ -121,26 +121,28 @@
         android:padding="16dp"
         android:background="#F5F5F5">
 
-        <Button
+        <TextView
             android:id="@+id/btn_previous"
             android:layout_width="0dp"
             android:layout_height="48dp"
             android:layout_weight="1"
             android:text="Previous"
+            android:layout_marginStart="8dp"
             android:background="@drawable/primary_button_bg"
             android:textColor="#2196F3"
             android:layout_marginEnd="8dp"
             android:visibility="gone" />
 
-        <Button
+        <TextView
             android:id="@+id/btn_next"
-            android:layout_width="0dp"
-            android:layout_height="48dp"
-            android:layout_weight="1"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAlignment="center"
             android:text="Next"
+            android:padding="@dimen/_8sdp"
             android:background="@drawable/primary_button_bg"
             android:textColor="#FFFFFF"
-            android:layout_marginStart="8dp" />
+     />
 
     </LinearLayout>
 

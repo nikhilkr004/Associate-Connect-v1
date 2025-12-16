@@ -114,12 +114,12 @@ class AdvisorVideoCallActivity : AppCompatActivity(), ZegoCallManager.ZegoEventL
         binding.tvCallStatus.text = "Waiting for user to join..."
         binding.tvTimer.text = "00:00"
         binding.tvUserInfo.text = "Waiting for user..."
-        binding.tvEarningInfo.text = "Earning: ₹60 per minute - Timer will start when user joins"
+//        binding.tvEarningInfo.text = "Earning: ₹60 per minute - Timer will start when user joins"
         binding.tvConnectionStatus.text = "Initializing..."
 
         // Set initial button states
-        binding.btnMute.setBackgroundColor(Color.parseColor("#4CAF50"))
-        binding.btnVideoToggle.setBackgroundColor(Color.parseColor("#4CAF50"))
+        // binding.btnMute.setBackgroundColor(Color.parseColor("#4CAF50"))
+        // binding.btnVideoToggle.setBackgroundColor(Color.parseColor("#4CAF50"))
 
         // Make only local video visible initially
         binding.localVideoView.visibility = View.VISIBLE
@@ -301,9 +301,9 @@ class AdvisorVideoCallActivity : AppCompatActivity(), ZegoCallManager.ZegoEventL
         isAudioMuted = !isAudioMuted
         zegoManager.muteMicrophone(isAudioMuted)
 
-        binding.btnMute.setBackgroundColor(
-            if (isAudioMuted) Color.RED else Color.parseColor("#4CAF50")
-        )
+        // Change icon based on state
+        val muteIcon = if (isAudioMuted) R.drawable.mic else R.drawable.mutemicrophone // Placeholder for mic on
+        binding.btnMute.setImageResource(muteIcon)
 
         Toast.makeText(
             this,
@@ -321,10 +321,6 @@ class AdvisorVideoCallActivity : AppCompatActivity(), ZegoCallManager.ZegoEventL
         isVideoEnabled = !isVideoEnabled
         zegoManager.enableCamera(isVideoEnabled)
 
-        binding.btnVideoToggle.setBackgroundColor(
-            if (isVideoEnabled) Color.parseColor("#4CAF50") else Color.RED
-        )
-
         // Show/hide local video view AND draggable container
         val draggableContainer = findViewById<RelativeLayout>(R.id.draggableLocalVideoContainer)
         if (isVideoEnabled) {
@@ -335,7 +331,7 @@ class AdvisorVideoCallActivity : AppCompatActivity(), ZegoCallManager.ZegoEventL
             draggableContainer.visibility = View.GONE
         }
 
-        val videoIcon = if (isVideoEnabled) R.drawable.video_off else R.drawable.video
+        val videoIcon = if (isVideoEnabled) R.drawable.camera_turnon else R.drawable.camera_turnoff
         binding.btnVideoToggle.setImageResource(videoIcon)
 
         Toast.makeText(
@@ -368,7 +364,7 @@ class AdvisorVideoCallActivity : AppCompatActivity(), ZegoCallManager.ZegoEventL
             }
         }, 1000, 1000)
 
-        binding.tvEarningInfo.text = "Earning: ₹60 per minute - Call in progress"
+//        binding.tvEarningInfo.text = "Earning: ₹60 per minute - Call in progress"
         Log.d("AdvisorCall", "Call timer started - User joined the call")
     }
 
@@ -379,8 +375,8 @@ class AdvisorVideoCallActivity : AppCompatActivity(), ZegoCallManager.ZegoEventL
         binding.tvTimer.text = String.format("%02d:%02d", minutes, seconds)
 
         val totalEarnings = (elapsedSeconds / 60) * AppConstants.PAYMENT_RATE_PER_MINUTE
-        binding.tvEarningInfo.text =
-            "Earning: ₹${String.format("%.2f", totalEarnings)} | Duration: ${minutes}m ${seconds}s"
+//        binding.tvEarningInfo.text =
+//            "Earning: ₹${String.format("%.2f", totalEarnings)} | Duration: ${minutes}m ${seconds}s"
     }
 
     private fun endCall() {
