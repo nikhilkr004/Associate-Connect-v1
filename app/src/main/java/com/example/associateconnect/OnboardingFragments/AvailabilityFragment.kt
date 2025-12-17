@@ -9,7 +9,7 @@ import android.view.ViewGroup
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import com.example.associateconnect.DataClass.AdvisorDataClass
-import com.example.associateconnect.DataClass.AdvisorDataClass
+
 import com.example.associateconnect.DataClass.InstantAvailabilityConfig
 import com.example.associateconnect.DataClass.ScheduledAvailabilityConfig
 import com.example.associateconnect.PreferencesHelper.PreferencesHelper
