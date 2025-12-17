@@ -91,28 +91,28 @@ class ProfileFragment : Fragment() {
 
     private fun updateUI(advisor: AdvisorDataClass) {
         binding.apply {
-            tvName.text = advisor.name.ifEmpty { "Advisor Name" }
-            tvDesignation.text = if (advisor.designation.isNotEmpty()) advisor.designation else "Professional Advisor"
+            tvName.text = advisor.basicInfo.name.ifEmpty { "Advisor Name" }
+            tvDesignation.text = if (advisor.professionalInfo.designation.isNotEmpty()) advisor.professionalInfo.designation else "Professional Advisor"
             
             // Bio
-            tvBio.text = if (advisor.bio.isNotEmpty()) advisor.bio else "No bio available. Add a bio to let students know more about you."
+            tvBio.text = if (advisor.professionalInfo.bio.isNotEmpty()) advisor.professionalInfo.bio else "No bio available. Add a bio to let students know more about you."
 
             // Stats
-            tvRating.text = String.format("%.1f", advisor.rating)
-            tvSessions.text = advisor.totalStudentsAdvised.toString() // Using totalStudentsAdvised as proxy for sessions/credits
-            tvStudents.text = advisor.reviewCount.toString() // Using reviewCount or connections
+            tvRating.text = String.format("%.1f", advisor.performanceInfo.rating)
+            tvSessions.text = advisor.performanceInfo.totalStudentsAdvised.toString() // Using totalStudentsAdvised as proxy for sessions/credits
+            tvStudents.text = advisor.performanceInfo.reviewCount.toString() // Using reviewCount or connections
 
             // Profile Image
-            if (advisor.profileimage.isNotEmpty()) {
+            if (advisor.basicInfo.profileImage.isNotEmpty()) {
                 Glide.with(requireContext())
-                    .load(advisor.profileimage)
+                    .load(advisor.basicInfo.profileImage)
                     .placeholder(R.drawable.user)
                     .into(ivProfileImage)
             }
 
             // Expertise Chips
             chipGroupExpertise.removeAllViews()
-            advisor.specializations.forEach { specialization ->
+            advisor.professionalInfo.specializations.forEach { specialization ->
                 val chip = Chip(requireContext()).apply {
                     text = specialization
                     setChipBackgroundColorResource(R.color.light_gray)
@@ -121,7 +121,7 @@ class ProfileFragment : Fragment() {
                 chipGroupExpertise.addView(chip)
             }
             
-            if (advisor.specializations.isEmpty()) {
+            if (advisor.professionalInfo.specializations.isEmpty()) {
                 val chip = Chip(requireContext()).apply {
                     text = "No Specializations Added"
                 }
@@ -133,20 +133,20 @@ class ProfileFragment : Fragment() {
             professionalDetails.removeAllViews()
 
             // Personal Details
-            addDetailItem(personalDetails, "Name", advisor.name)
-            addDetailItem(personalDetails, "Email", advisor.email)
-            addDetailItem(personalDetails, "Phone", advisor.phoneNumber)
-            addDetailItem(personalDetails, "City", advisor.city)
-            addDetailItem(personalDetails, "Gender", advisor.gender)
+            addDetailItem(personalDetails, "Name", advisor.basicInfo.name)
+            addDetailItem(personalDetails, "Email", advisor.basicInfo.email)
+            addDetailItem(personalDetails, "Phone", advisor.basicInfo.phoneNumber)
+            addDetailItem(personalDetails, "City", advisor.basicInfo.city)
+            addDetailItem(personalDetails, "Gender", advisor.basicInfo.gender)
 
             // Professional Details
-            addDetailItem(professionalDetails, "Designation", advisor.designation)
-            addDetailItem(professionalDetails, "Department", advisor.department)
-            addDetailItem(professionalDetails, "Employee ID", advisor.employeeId)
-            addDetailItem(professionalDetails, "Experience", "${advisor.experience} years")
-            addDetailItem(professionalDetails, "Qualification", advisor.highestQualification)
-            addDetailItem(professionalDetails, "University", advisor.university)
-            addDetailItem(professionalDetails, "Bio", advisor.bio.takeIf { it.isNotEmpty() } ?: "Not provided")
+            addDetailItem(professionalDetails, "Designation", advisor.professionalInfo.designation)
+            addDetailItem(professionalDetails, "Department", advisor.professionalInfo.department)
+            addDetailItem(professionalDetails, "Employee ID", advisor.professionalInfo.employeeId)
+            addDetailItem(professionalDetails, "Experience", "${advisor.professionalInfo.experience} years")
+            addDetailItem(professionalDetails, "Qualification", advisor.educationInfo.highestQualification)
+            addDetailItem(professionalDetails, "University", advisor.educationInfo.university)
+            addDetailItem(professionalDetails, "Bio", advisor.professionalInfo.bio.takeIf { it.isNotEmpty() } ?: "Not provided")
         }
     }
 
@@ -220,8 +220,14 @@ class ProfileFragment : Fragment() {
     private fun updateProfileImageUrl(url: String) {
         val userId = auth.currentUser?.uid ?: return
         
+        // Update both nested path and root path for compatibility if needed
+        val updates = mapOf(
+            "basicInfo.profileImage" to url,
+            "profileimage" to url // Keep root sync for safety
+        )
+
         db.collection("advisors").document(userId)
-            .update("profileimage", url)
+            .update(updates)
             .addOnSuccessListener {
                 Toast.makeText(requireContext(), "Profile image updated", Toast.LENGTH_SHORT).show()
                 // Reload data to refresh UI
@@ -236,7 +242,7 @@ class ProfileFragment : Fragment() {
         val shareIntent = Intent(Intent.ACTION_SEND)
         shareIntent.type = "text/plain"
         shareIntent.putExtra(Intent.EXTRA_SUBJECT, "Check out my Advisor Profile")
-        shareIntent.putExtra(Intent.EXTRA_TEXT, "Hey, check out my profile on Associate Connect! Name: ${currentAdvisor?.name}")
+        shareIntent.putExtra(Intent.EXTRA_TEXT, "Hey, check out my profile on Associate Connect! Name: ${currentAdvisor?.basicInfo?.name}")
         startActivity(Intent.createChooser(shareIntent, "Share via"))
     }
 

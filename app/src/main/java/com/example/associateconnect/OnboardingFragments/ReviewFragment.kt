@@ -41,31 +41,31 @@ class ReviewFragment : Fragment() {
         binding.availabilityDetails.removeAllViews()
 
         // Personal Details
-        addDetailItem(binding.personalDetails, "Name", advisorData.name)
-        addDetailItem(binding.personalDetails, "Email", advisorData.email)
-        addDetailItem(binding.personalDetails, "Phone", advisorData.phoneNumber)
-        addDetailItem(binding.personalDetails, "City", advisorData.city)
-        addDetailItem(binding.personalDetails, "Gender", advisorData.gender)
+        addDetailItem(binding.personalDetails, "Name", advisorData.basicInfo.name)
+        addDetailItem(binding.personalDetails, "Email", advisorData.basicInfo.email)
+        addDetailItem(binding.personalDetails, "Phone", advisorData.basicInfo.phoneNumber)
+        addDetailItem(binding.personalDetails, "City", advisorData.basicInfo.city)
+        addDetailItem(binding.personalDetails, "Gender", advisorData.basicInfo.gender)
 
         // Professional Details
-        addDetailItem(binding.professionalDetails, "Designation", advisorData.designation)
-        addDetailItem(binding.professionalDetails, "Department", advisorData.department)
-        addDetailItem(binding.professionalDetails, "Employee ID", advisorData.employeeId)
-        addDetailItem(binding.professionalDetails, "Experience", "${advisorData.experience} years")
-        addDetailItem(binding.professionalDetails, "Qualification", advisorData.highestQualification)
-        addDetailItem(binding.professionalDetails, "University", advisorData.university)
-        addDetailItem(binding.professionalDetails, "Bio", advisorData.bio.takeIf { it.isNotEmpty() } ?: "Not provided")
+        addDetailItem(binding.professionalDetails, "Designation", advisorData.professionalInfo.designation)
+        addDetailItem(binding.professionalDetails, "Department", advisorData.professionalInfo.department)
+        addDetailItem(binding.professionalDetails, "Employee ID", advisorData.professionalInfo.employeeId)
+        addDetailItem(binding.professionalDetails, "Experience", "${advisorData.professionalInfo.experience} years")
+        addDetailItem(binding.professionalDetails, "Qualification", advisorData.educationInfo.highestQualification)
+        addDetailItem(binding.professionalDetails, "University", advisorData.educationInfo.university)
+        addDetailItem(binding.professionalDetails, "Bio", advisorData.professionalInfo.bio.takeIf { it.isNotEmpty() } ?: "Not provided")
 
         // Availability
         addDetailItem(binding.availabilityDetails, "Working Days",
-            if (advisorData.workingDays.isNotEmpty()) advisorData.workingDays.joinToString(", ")
+            if (advisorData.availabilityInfo.workingDays.isNotEmpty()) advisorData.availabilityInfo.workingDays.joinToString(", ")
             else "Not specified")
         addDetailItem(binding.availabilityDetails, "Working Hours",
-            if (advisorData.workingHoursStart.isNotEmpty() && advisorData.workingHoursEnd.isNotEmpty())
-                "${advisorData.workingHoursStart} - ${advisorData.workingHoursEnd}"
+            if (advisorData.availabilityInfo.workingHoursStart.isNotEmpty() && advisorData.availabilityInfo.workingHoursEnd.isNotEmpty())
+                "${advisorData.availabilityInfo.workingHoursStart} - ${advisorData.availabilityInfo.workingHoursEnd}"
             else "Not specified")
-        addDetailItem(binding.availabilityDetails, "Appointment Duration", "${advisorData.appointmentDuration} minutes")
-        addDetailItem(binding.availabilityDetails, "Max Daily Appointments", advisorData.maxDailyAppointments.toString())
+        addDetailItem(binding.availabilityDetails, "Appointment Duration", "${advisorData.availabilityInfo.appointmentDuration} minutes")
+        addDetailItem(binding.availabilityDetails, "Max Daily Appointments", advisorData.availabilityInfo.maxDailyAppointments.toString())
 
         // Show empty state if no data
         showEmptyStateIfNeeded()

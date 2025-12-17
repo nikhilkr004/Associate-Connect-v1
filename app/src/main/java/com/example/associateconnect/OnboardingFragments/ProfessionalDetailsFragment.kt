@@ -35,13 +35,13 @@ class ProfessionalDetailsFragment : Fragment() {
     private fun preFillData() {
         val existingData = preferencesHelper.getAdvisorData()
         existingData?.let { data ->
-            binding.etDesignation.setText(data.designation)
-            binding.etDepartment.setText(data.department)
-            binding.etEmployeeId.setText(data.employeeId)
-            binding.etExperience.setText(data.experience.toString())
-            binding.etHighestQualification.setText(data.highestQualification)
-            binding.etUniversity.setText(data.university)
-            binding.etBio.setText(data.bio)
+            binding.etDesignation.setText(data.professionalInfo.designation)
+            binding.etDepartment.setText(data.professionalInfo.department)
+            binding.etEmployeeId.setText(data.professionalInfo.employeeId)
+            binding.etExperience.setText(data.professionalInfo.experience.toString())
+            binding.etHighestQualification.setText(data.educationInfo.highestQualification)
+            binding.etUniversity.setText(data.educationInfo.university)
+            binding.etBio.setText(data.professionalInfo.bio)
         }
     }
 
@@ -53,13 +53,17 @@ class ProfessionalDetailsFragment : Fragment() {
         val existingData = preferencesHelper.getAdvisorData() ?: AdvisorDataClass()
 
         val updatedData = existingData.copy(
-            designation = binding.etDesignation.text.toString().trim(),
-            department = binding.etDepartment.text.toString().trim(),
-            employeeId = binding.etEmployeeId.text.toString().trim(),
-            experience = binding.etExperience.text.toString().toIntOrNull() ?: 0,
-            highestQualification = binding.etHighestQualification.text.toString().trim(),
-            university = binding.etUniversity.text.toString().trim(),
-            bio = binding.etBio.text.toString().trim()
+            professionalInfo = existingData.professionalInfo.copy(
+                designation = binding.etDesignation.text.toString().trim(),
+                department = binding.etDepartment.text.toString().trim(),
+                employeeId = binding.etEmployeeId.text.toString().trim(),
+                experience = binding.etExperience.text.toString().toIntOrNull() ?: 0,
+                bio = binding.etBio.text.toString().trim()
+            ),
+            educationInfo = existingData.educationInfo.copy(
+                highestQualification = binding.etHighestQualification.text.toString().trim(),
+                university = binding.etUniversity.text.toString().trim()
+            )
         )
 
         preferencesHelper.saveAdvisorData(updatedData)

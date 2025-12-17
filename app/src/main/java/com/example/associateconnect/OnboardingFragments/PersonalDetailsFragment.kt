@@ -54,20 +54,20 @@ class PersonalDetailsFragment : Fragment() {
 
         // 🔥 Always show existing data if available
         existingData?.let { data ->
-            binding.etName.setText(data.name)
-            binding.etEmail.setText(data.email)
-            binding.etCity.setText(data.city)
+            binding.etName.setText(data.basicInfo.name)
+            binding.etEmail.setText(data.basicInfo.email)
+            binding.etCity.setText(data.basicInfo.city)
 
             // Set gender if available
-            when (data.gender) {
+            when (data.basicInfo.gender) {
                 "Male" -> binding.radioGroupGender.check(R.id.radioMale)
                 "Female" -> binding.radioGroupGender.check(R.id.radioFemale)
                 "Other" -> binding.radioGroupGender.check(R.id.radioOther)
             }
 
             // Mobile number - existing data has highest priority
-            if (data.phoneNumber.isNotEmpty()) {
-                binding.etPhone.setText(data.phoneNumber)
+            if (data.basicInfo.phoneNumber.isNotEmpty()) {
+                binding.etPhone.setText(data.basicInfo.phoneNumber)
             }
         }
 
@@ -87,7 +87,7 @@ class PersonalDetailsFragment : Fragment() {
     // 🔥 Data source information show karein
     private fun showDataSourceInfo(existingData: AdvisorDataClass?) {
         val source = when {
-            existingData?.name?.isNotEmpty() == true -> "Loaded from your existing profile"
+            existingData?.basicInfo?.name?.isNotEmpty() == true -> "Loaded from your existing profile"
             FirebaseAuth.getInstance().currentUser?.displayName?.isNotEmpty() == true -> "Loaded from your registration"
             else -> "Please complete your profile"
         }
@@ -107,14 +107,16 @@ class PersonalDetailsFragment : Fragment() {
         val existingData = preferencesHelper.getAdvisorData() ?: AdvisorDataClass()
 
         val updatedData = existingData.copy(
-            name = binding.etName.text.toString().trim(),
-            email = binding.etEmail.text.toString().trim(),
-            // Mobile number ko existing se hi lena hai
-            phoneNumber = existingData.phoneNumber.ifEmpty {
-                binding.etPhone.text.toString().trim()
-            },
-            city = binding.etCity.text.toString().trim(),
-            gender = getSelectedGender()
+            basicInfo = existingData.basicInfo.copy(
+                name = binding.etName.text.toString().trim(),
+                email = binding.etEmail.text.toString().trim(),
+                // Mobile number ko existing se hi lena hai
+                phoneNumber = existingData.basicInfo.phoneNumber.ifEmpty {
+                    binding.etPhone.text.toString().trim()
+                },
+                city = binding.etCity.text.toString().trim(),
+                gender = getSelectedGender()
+            )
         )
 
         preferencesHelper.saveAdvisorData(updatedData)

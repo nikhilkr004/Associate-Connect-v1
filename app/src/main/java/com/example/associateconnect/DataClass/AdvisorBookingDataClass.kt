@@ -21,8 +21,8 @@ data class AdvisorBookingDataClass(
 
     // 🔥 FIX: Timestamp nullable with default value
     val bookingTimestamp: Timestamp? = null,
-    val advisorResponseDeadline: Long = 0,
-    val advisorCalledAt: Long = 0,
+    val advisorResponseDeadline: Timestamp? = null,
+    val advisorCalledAt: Timestamp? = null,
 
     // Status
     val bookingStatus: String = "",
@@ -33,8 +33,8 @@ data class AdvisorBookingDataClass(
 
     // Call Duration
     val callDuration: Int = 0,
-    val callStartedAt: Long = 0,
-    val callEndedAt: Long = 0
+    val callStartedAt: Timestamp? = null,
+    val callEndedAt: Timestamp? = null
 ) : Parcelable {
 
     // 🔥 ADD: Empty constructor for Firestore
@@ -49,18 +49,19 @@ data class AdvisorBookingDataClass(
         additionalNotes = "",
         urgencyLevel = "",
         bookingTimestamp = null,
-        advisorResponseDeadline = 0,
-        advisorCalledAt = 0,
+        advisorResponseDeadline = null,
+        advisorCalledAt = null,
         bookingStatus = "",
         paymentStatus = "",
         studentPhone = "",
         callDuration = 0,
-        callStartedAt = 0,
-        callEndedAt = 0
+        callStartedAt = null,
+        callEndedAt = null
     )
 
     fun isResponseExpired(): Boolean {
-        return System.currentTimeMillis() > advisorResponseDeadline
+        val deadline = advisorResponseDeadline?.toDate()?.time ?: 0L
+        return System.currentTimeMillis() > deadline
     }
 
     fun isActive(): Boolean {
@@ -68,7 +69,8 @@ data class AdvisorBookingDataClass(
     }
 
     fun getRemainingTimeFormatted(): String {
-        val remaining = advisorResponseDeadline - System.currentTimeMillis()
+        val deadline = advisorResponseDeadline?.toDate()?.time ?: 0L
+        val remaining = deadline - System.currentTimeMillis()
         if (remaining <= 0) return "Expired"
 
         val minutes = (remaining / (60 * 1000)).toInt()

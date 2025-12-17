@@ -5,6 +5,7 @@ import android.util.Log
 import com.example.associateconnect.DataClass.AdvisorBookingDataClass
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
+import com.google.firebase.Timestamp
 
 class AdvisorBookingManager(private val context: Context) {
 
@@ -109,12 +110,15 @@ class AdvisorBookingManager(private val context: Context) {
             }
     }
 
+
+// ...
+
     // Mark booking as in progress
     fun markBookingAsInProgress(bookingId: String, onResult: (Boolean) -> Unit) {
         val updates = hashMapOf<String, Any>(
             "bookingStatus" to "in_progress",
-            "advisorCalledAt" to System.currentTimeMillis(),
-            "callStartedAt" to System.currentTimeMillis()
+            "advisorCalledAt" to Timestamp.now(),
+            "callStartedAt" to Timestamp.now()
         )
 
         db.collection("instant_bookings")
@@ -134,7 +138,7 @@ class AdvisorBookingManager(private val context: Context) {
     fun completeBooking(bookingId: String, callDuration: Int, onResult: (Boolean) -> Unit) {
         val updates = hashMapOf<String, Any>(
             "bookingStatus" to "completed",
-            "callEndedAt" to System.currentTimeMillis(),
+            "callEndedAt" to Timestamp.now(),
             "callDuration" to callDuration,
             "paymentStatus" to "completed"
         )

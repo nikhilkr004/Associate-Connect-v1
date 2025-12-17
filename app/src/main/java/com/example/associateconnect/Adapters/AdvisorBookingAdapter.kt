@@ -140,7 +140,8 @@ class AdvisorBookingAdapter(
                         btnCallStudent.visibility = android.view.View.VISIBLE
 
                         // Change color based on remaining time
-                        val remainingMinutes = (booking.advisorResponseDeadline - System.currentTimeMillis()) / (60 * 1000)
+                        val deadline = booking.advisorResponseDeadline?.toDate()?.time ?: 0L
+                        val remainingMinutes = (deadline - System.currentTimeMillis()) / (60 * 1000)
                         val textColor = when {
                             remainingMinutes <= 1 -> R.color.red // Less than 1 minute - Red
                             remainingMinutes <= 3 -> R.color.orange // Less than 3 minutes - Orange

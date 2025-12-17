@@ -6,10 +6,37 @@ import android.content.Context
 import android.content.SharedPreferences
 import com.example.associateconnect.DataClass.AdvisorDataClass
 import com.google.gson.Gson
+import com.google.gson.GsonBuilder
+import com.google.gson.JsonDeserializationContext
+import com.google.gson.JsonDeserializer
+import com.google.gson.JsonElement
+import com.google.gson.JsonPrimitive
+import com.google.gson.JsonSerializationContext
+import com.google.gson.JsonSerializer
+import com.google.firebase.Timestamp
+import java.util.Date
+import java.lang.reflect.Type
 
 class PreferencesHelper(context: Context) {
     private val sharedPref: SharedPreferences = context.getSharedPreferences("advisor_prefs", Context.MODE_PRIVATE)
-    private val gson = Gson()
+    
+    // Register TypeAdapter for Firebase Timestamp
+    private val gson: Gson = GsonBuilder()
+        .registerTypeAdapter(Timestamp::class.java, object : JsonSerializer<Timestamp>, JsonDeserializer<Timestamp> {
+            override fun serialize(src: Timestamp?, typeOfSrc: Type?, context: JsonSerializationContext?): JsonElement {
+                return JsonPrimitive(src?.toDate()?.time ?: 0L)
+            }
+
+            override fun deserialize(json: JsonElement?, typeOfT: Type?, context: JsonDeserializationContext?): Timestamp {
+                return try {
+                    val time = json?.asLong ?: 0L
+                    Timestamp(Date(time))
+                } catch (e: Exception) {
+                    Timestamp.now()
+                }
+            }
+        })
+        .create()
 
     fun saveAdvisorData(advisorData: AdvisorDataClass) {
         val json = gson.toJson(advisorData)

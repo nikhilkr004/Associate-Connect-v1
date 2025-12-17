@@ -172,8 +172,8 @@ class AvailabilityFragment : Fragment() {
         val existingData = preferencesHelper.getAdvisorData()
         existingData?.let { data ->
             // Load both configs from data
-            scheduledConfig = data.scheduledAvailability
-            instantConfig = data.instantAvailability
+            scheduledConfig = data.availabilityInfo.scheduledAvailability
+            instantConfig = data.availabilityInfo.instantAvailability
             
             // Initial load - defaults to Scheduled Tab
             updateUiFromScheduledConfig(scheduledConfig)
@@ -183,7 +183,7 @@ class AvailabilityFragment : Fragment() {
 
             // Pre-select days
             selectedDays.clear()
-            selectedDays.addAll(data.workingDays)
+            selectedDays.addAll(data.availabilityInfo.workingDays)
             
             val dayViews = mapOf(
                 binding.dayMon to "Monday",
@@ -200,10 +200,10 @@ class AvailabilityFragment : Fragment() {
             }
             
             // These are hidden but we still populate them if needed or to preserve state
-            binding.etStartTime.setText(data.workingHoursStart)
-            binding.etEndTime.setText(data.workingHoursEnd)
-            binding.etAppointmentDuration.setText(data.appointmentDuration.toString())
-            binding.etMaxAppointments.setText(data.maxDailyAppointments.toString())
+            binding.etStartTime.setText(data.availabilityInfo.workingHoursStart)
+            binding.etEndTime.setText(data.availabilityInfo.workingHoursEnd)
+            binding.etAppointmentDuration.setText(data.availabilityInfo.appointmentDuration.toString())
+            binding.etMaxAppointments.setText(data.availabilityInfo.maxDailyAppointments.toString())
         }
     }
 
@@ -214,17 +214,19 @@ class AvailabilityFragment : Fragment() {
         val existingData = preferencesHelper.getAdvisorData() ?: AdvisorDataClass()
 
         val updatedData = existingData.copy(
-            workingDays = selectedDays,
-            
-            // Save both instances
-            scheduledAvailability = scheduledConfig,
-            instantAvailability = instantConfig,
-            
-            // Preserve hidden fields if valid, else keep existing
-            workingHoursStart = binding.etStartTime.text.toString().trim().ifEmpty { existingData.workingHoursStart },
-            workingHoursEnd = binding.etEndTime.text.toString().trim().ifEmpty { existingData.workingHoursEnd },
-            appointmentDuration = binding.etAppointmentDuration.text.toString().toIntOrNull() ?: existingData.appointmentDuration,
-            maxDailyAppointments = binding.etMaxAppointments.text.toString().toIntOrNull() ?: existingData.maxDailyAppointments
+            availabilityInfo = existingData.availabilityInfo.copy(
+                workingDays = selectedDays,
+                
+                // Save both instances
+                scheduledAvailability = scheduledConfig,
+                instantAvailability = instantConfig,
+                
+                // Preserve hidden fields if valid, else keep existing
+                workingHoursStart = binding.etStartTime.text.toString().trim().ifEmpty { existingData.availabilityInfo.workingHoursStart },
+                workingHoursEnd = binding.etEndTime.text.toString().trim().ifEmpty { existingData.availabilityInfo.workingHoursEnd },
+                appointmentDuration = binding.etAppointmentDuration.text.toString().toIntOrNull() ?: existingData.availabilityInfo.appointmentDuration,
+                maxDailyAppointments = binding.etMaxAppointments.text.toString().toIntOrNull() ?: existingData.availabilityInfo.maxDailyAppointments
+            )
         )
 
         preferencesHelper.saveAdvisorData(updatedData)
