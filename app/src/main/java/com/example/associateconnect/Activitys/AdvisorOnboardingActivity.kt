@@ -10,6 +10,9 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.example.associateconnect.DataClass.AdvisorDataClass
+import com.example.associateconnect.DataClass.AvailabilityConfig
+import com.example.associateconnect.DataClass.InstantAvailabilityConfig
+import com.example.associateconnect.DataClass.ScheduledAvailabilityConfig
 import com.example.associateconnect.MainActivity
 import com.example.associateconnect.OnboardingFragments.AvailabilityFragment
 import com.example.associateconnect.OnboardingFragments.PersonalDetailsFragment
@@ -63,7 +66,8 @@ class AdvisorOnboardingActivity : AppCompatActivity() {
         setupClickListeners()
 
         // Restore current step if exists
-        currentStep = preferencesHelper.getCurrentStep()
+        // currentStep = preferencesHelper.getCurrentStep()
+        currentStep = 1 // Force start at first step as requested
         loadStepFragment(currentStep)
         updateUI()
     }
@@ -176,6 +180,10 @@ class AdvisorOnboardingActivity : AppCompatActivity() {
                 linkedinProfile = document.getString("linkedinProfile") ?: "",
                 website = document.getString("website") ?: "",
 
+                // Availability Configuration (Nested)
+                scheduledAvailability = safeGetScheduledAvailabilityConfig(document, "scheduledAvailability"),
+                instantAvailability = safeGetInstantAvailabilityConfig(document, "instantAvailability"),
+
                 // 🔥🔥🔥 CRITICAL: PRESERVE ALL DOCUMENT REFERENCES
                 documentUrls = safeGetStringMap(document, "documentUrls"),
 
@@ -229,6 +237,46 @@ class AdvisorOnboardingActivity : AppCompatActivity() {
         } catch (e: Exception) {
             Log.e(TAG, "❌ Error getting map for field $field: ${e.message}")
             emptyMap()
+        }
+    }
+
+    // 🔥 SAFE function to get ScheduledAvailabilityConfig from Firestore Map
+    private fun safeGetScheduledAvailabilityConfig(document: DocumentSnapshot, field: String): ScheduledAvailabilityConfig {
+        return try {
+            val data = document.get(field)
+            if (data is Map<*, *>) {
+                ScheduledAvailabilityConfig(
+                    isChatEnabled = data["isChatEnabled"] as? Boolean ?: false,
+                    isAudioCallEnabled = data["isAudioCallEnabled"] as? Boolean ?: false,
+                    isVideoCallEnabled = data["isVideoCallEnabled"] as? Boolean ?: false,
+                    isInPersonEnabled = data["isInPersonEnabled"] as? Boolean ?: false,
+                    isOfficeVisitEnabled = data["isOfficeVisitEnabled"] as? Boolean ?: false
+                )
+            } else {
+                ScheduledAvailabilityConfig()
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "❌ Error getting scheduled availability config: ${e.message}")
+            ScheduledAvailabilityConfig()
+        }
+    }
+
+    // 🔥 SAFE function to get InstantAvailabilityConfig from Firestore Map
+    private fun safeGetInstantAvailabilityConfig(document: DocumentSnapshot, field: String): InstantAvailabilityConfig {
+        return try {
+            val data = document.get(field)
+            if (data is Map<*, *>) {
+                InstantAvailabilityConfig(
+                    isChatEnabled = data["isChatEnabled"] as? Boolean ?: false,
+                    isAudioCallEnabled = data["isAudioCallEnabled"] as? Boolean ?: false,
+                    isVideoCallEnabled = data["isVideoCallEnabled"] as? Boolean ?: false
+                )
+            } else {
+                InstantAvailabilityConfig()
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "❌ Error getting instant availability config: ${e.message}")
+            InstantAvailabilityConfig()
         }
     }
 
@@ -327,7 +375,7 @@ class AdvisorOnboardingActivity : AppCompatActivity() {
         }
 
         // Update buttons
-        binding.btnPrevious.visibility = if (currentStep > 1) View.VISIBLE else View.GONE
+        binding.btnPrevious.visibility = if (currentStep > 1 && currentStep != totalSteps) View.VISIBLE else View.GONE
         binding.btnNext.text = if (currentStep == totalSteps) "Submit" else "Next"
     }
 
@@ -429,6 +477,10 @@ class AdvisorOnboardingActivity : AppCompatActivity() {
             workingHoursEnd = if (new.workingHoursEnd.isNotEmpty()) new.workingHoursEnd else existing.workingHoursEnd,
             appointmentDuration = if (new.appointmentDuration > 0) new.appointmentDuration else existing.appointmentDuration,
             maxDailyAppointments = if (new.maxDailyAppointments > 0) new.maxDailyAppointments else existing.maxDailyAppointments,
+
+            // Availability Configuration
+            scheduledAvailability = new.scheduledAvailability,
+            instantAvailability = new.instantAvailability,
 
             // 🔥🔥🔥 CRITICAL: NEVER CHANGE THESE PROTECTED FIELDS
             // Mobile Number - ALWAYS PRESERVE EXISTING

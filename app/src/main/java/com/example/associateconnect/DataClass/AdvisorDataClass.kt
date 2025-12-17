@@ -60,6 +60,10 @@ data class AdvisorDataClass (
     val linkedinProfile: String = "",
     val website: String = "",
 
+    // Availability Configuration
+    val scheduledAvailability: ScheduledAvailabilityConfig = ScheduledAvailabilityConfig(), // For "Scheduled Appointment"
+    val instantAvailability: InstantAvailabilityConfig = InstantAvailabilityConfig(),   // For "Instant Appointment"
+
     // Document References
     val documentUrls: Map<String, String> = emptyMap(), // {"id_card": "url", "certificate": "url"}
 

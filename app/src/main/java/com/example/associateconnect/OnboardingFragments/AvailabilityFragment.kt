@@ -1,11 +1,17 @@
 package com.example.associateconnect.OnboardingFragments
 
+import android.graphics.Color
 import android.os.Bundle
 import androidx.fragment.app.Fragment
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.TextView
+import androidx.core.content.ContextCompat
 import com.example.associateconnect.DataClass.AdvisorDataClass
+import com.example.associateconnect.DataClass.AdvisorDataClass
+import com.example.associateconnect.DataClass.InstantAvailabilityConfig
+import com.example.associateconnect.DataClass.ScheduledAvailabilityConfig
 import com.example.associateconnect.PreferencesHelper.PreferencesHelper
 import com.example.associateconnect.R
 import com.example.associateconnect.databinding.FragmentAvailabilityBinding
@@ -17,12 +23,13 @@ class AvailabilityFragment : Fragment() {
     private lateinit var binding: FragmentAvailabilityBinding
 
     private lateinit var preferencesHelper: PreferencesHelper
+    private var scheduledConfig = ScheduledAvailabilityConfig()
+    private var instantConfig = InstantAvailabilityConfig()
+    private var isScheduledTabActive = true // Default to Scheduled
     private val selectedDays = mutableListOf<String>()
-
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
     }
 
     override fun onCreateView(
@@ -34,131 +41,195 @@ class AvailabilityFragment : Fragment() {
 
 
         preferencesHelper = PreferencesHelper(requireContext())
+        
+        setupTabs()
         setupDaySelection()
         preFillData()
+        
+        binding.btnUpdateSlots.setOnClickListener { 
+            saveData()
+        }
 
         return binding.root
     }
 
-
-
-
-
-private fun setupDaySelection() {
-    val dayCheckboxes = listOf(
-        binding.cbMonday to "Monday",
-        binding.cbTuesday to "Tuesday",
-        binding.cbWednesday to "Wednesday",
-        binding.cbThursday to "Thursday",
-        binding.cbFriday to "Friday",
-        binding.cbSaturday to "Saturday"
-    )
-
-    dayCheckboxes.forEach { (checkbox, day) ->
-        checkbox.setOnCheckedChangeListener { _, isChecked ->
-            if (isChecked) {
-                if (!selectedDays.contains(day)) {
-                    selectedDays.add(day)
-                }
-            } else {
-                selectedDays.remove(day)
+    private fun setupTabs() {
+        binding.tabScheduled.setOnClickListener {
+            if (!isScheduledTabActive) {
+                saveCurrentTabStateToLocalVar() // Save state of "Instant" before switching
+                selectTab(isScheduled = true)
+            }
+        }
+        binding.tabInstant.setOnClickListener {
+            if (isScheduledTabActive) {
+                saveCurrentTabStateToLocalVar() // Save state of "Scheduled" before switching
+                selectTab(isScheduled = false)
             }
         }
     }
-}
 
-private fun preFillData() {
-    val existingData = preferencesHelper.getAdvisorData()
-    existingData?.let { data ->
-        binding.etStartTime.setText(data.workingHoursStart)
-        binding.etEndTime.setText(data.workingHoursEnd)
-        binding.etAppointmentDuration.setText(data.appointmentDuration.toString())
-        binding.etMaxAppointments.setText(data.maxDailyAppointments.toString())
+    private fun selectTab(isScheduled: Boolean) {
+        isScheduledTabActive = isScheduled
+        
+        if (isScheduled) {
+            binding.tabScheduled.setBackgroundResource(R.drawable.tab_selected_bg)
+            binding.tabScheduled.setTextColor(Color.parseColor("#2E7D32")) // Green
+            binding.tabInstant.setBackgroundResource(0)
+            binding.tabInstant.setTextColor(Color.WHITE)
+            
+            // Restore UI from local var
+            updateUiFromScheduledConfig(scheduledConfig)
+            
+            // Show all options for Scheduled
+            binding.layoutInPerson.visibility = View.VISIBLE
+            binding.layoutOfficeVisit.visibility = View.VISIBLE
+        } else {
+            binding.tabInstant.setBackgroundResource(R.drawable.tab_selected_bg)
+            binding.tabInstant.setTextColor(Color.parseColor("#2E7D32")) // Green
+            binding.tabScheduled.setBackgroundResource(0)
+            binding.tabScheduled.setTextColor(Color.WHITE)
+            
+            // Restore UI from local var
+            updateUiFromInstantConfig(instantConfig)
+            
+            // Hide "In Person" and "Office Visit" for Instant
+            binding.layoutInPerson.visibility = View.GONE
+            binding.layoutOfficeVisit.visibility = View.GONE
+        }
+    }
 
-        // Pre-select days
-        data.workingDays.forEach { day ->
-            when (day) {
-                "Monday" -> binding.cbMonday.isChecked = true
-                "Tuesday" -> binding.cbTuesday.isChecked = true
-                "Wednesday" -> binding.cbWednesday.isChecked = true
-                "Thursday" -> binding.cbThursday.isChecked = true
-                "Friday" -> binding.cbFriday.isChecked = true
-                "Saturday" -> binding.cbSaturday.isChecked = true
+    private fun updateUiFromScheduledConfig(config: ScheduledAvailabilityConfig) {
+        binding.switchChat.isChecked = config.isChatEnabled
+        binding.switchAudioCall.isChecked = config.isAudioCallEnabled
+        binding.switchVideoCall.isChecked = config.isVideoCallEnabled
+        binding.switchInPerson.isChecked = config.isInPersonEnabled
+        binding.switchOfficeVisit.isChecked = config.isOfficeVisitEnabled
+    }
+
+    private fun updateUiFromInstantConfig(config: InstantAvailabilityConfig) {
+        binding.switchChat.isChecked = config.isChatEnabled
+        binding.switchAudioCall.isChecked = config.isAudioCallEnabled
+        binding.switchVideoCall.isChecked = config.isVideoCallEnabled
+        // Other fields do not exist for instant config
+    }
+    
+    private fun saveCurrentTabStateToLocalVar() {
+        if (isScheduledTabActive) {
+            scheduledConfig = ScheduledAvailabilityConfig(
+                isChatEnabled = binding.switchChat.isChecked,
+                isAudioCallEnabled = binding.switchAudioCall.isChecked,
+                isVideoCallEnabled = binding.switchVideoCall.isChecked,
+                isInPersonEnabled = binding.switchInPerson.isChecked,
+                isOfficeVisitEnabled = binding.switchOfficeVisit.isChecked
+            )
+        } else {
+            instantConfig = InstantAvailabilityConfig(
+                isChatEnabled = binding.switchChat.isChecked,
+                isAudioCallEnabled = binding.switchAudioCall.isChecked,
+                isVideoCallEnabled = binding.switchVideoCall.isChecked
+            )
+        }
+    }
+
+
+    private fun setupDaySelection() {
+        val dayViews = mapOf(
+            binding.dayMon to "Monday",
+            binding.dayTue to "Tuesday",
+            binding.dayWed to "Wednesday",
+            binding.dayThu to "Thursday",
+            binding.dayFri to "Friday",
+            binding.daySat to "Saturday",
+            binding.daySun to "Sunday"
+        )
+
+        dayViews.forEach { (view, day) ->
+            view.setOnClickListener {
+                toggleDay(view, day)
             }
         }
     }
-}
 
-fun saveData(): Boolean {
-    if (!validateForm()) {
-        return false
-    }
-
-    val existingData = preferencesHelper.getAdvisorData() ?: AdvisorDataClass()
-
-    val updatedData = existingData.copy(
-        workingDays = selectedDays,
-        workingHoursStart = binding.etStartTime.text.toString().trim(),
-        workingHoursEnd = binding.etEndTime.text.toString().trim(),
-        appointmentDuration = binding.etAppointmentDuration.text.toString().toIntOrNull() ?: 30,
-        maxDailyAppointments = binding.etMaxAppointments.text.toString().toIntOrNull() ?: 10
-    )
-
-    preferencesHelper.saveAdvisorData(updatedData)
-    return true
-}
-
-private fun validateForm(): Boolean {
-    var isValid = true
-
-    if (selectedDays.isEmpty()) {
-        // Show error message
-        binding.tvDaysError.visibility = View.VISIBLE
-        binding.tvDaysError.text = "Please select at least one working day"
-        isValid = false
-    } else {
-        binding.tvDaysError.visibility = View.GONE
-    }
-
-    if (binding.etStartTime.text.toString().trim().isEmpty()) {
-        binding.etStartTime.error = "Please enter start time"
-        isValid = false
-    } else {
-        binding.etStartTime.error = null
-    }
-
-    if (binding.etEndTime.text.toString().trim().isEmpty()) {
-        binding.etEndTime.error = "Please enter end time"
-        isValid = false
-    } else {
-        binding.etEndTime.error = null
-    }
-
-    // Validate time format (basic validation)
-    val startTime = binding.etStartTime.text.toString().trim()
-    val endTime = binding.etEndTime.text.toString().trim()
-
-    if (startTime.isNotEmpty() && endTime.isNotEmpty()) {
-        if (!isValidTimeFormat(startTime)) {
-            binding.etStartTime.error = "Please use HH:MM format (e.g., 09:00)"
-            isValid = false
+    private fun toggleDay(view: TextView, day: String) {
+        if (selectedDays.contains(day)) {
+            selectedDays.remove(day)
+            view.isSelected = false
+            view.setTextColor(Color.GRAY) // Or original color
+        } else {
+            selectedDays.add(day)
+            view.isSelected = true
+            view.setTextColor(Color.WHITE)
         }
-        if (!isValidTimeFormat(endTime)) {
-            binding.etEndTime.error = "Please use HH:MM format (e.g., 17:00)"
-            isValid = false
+    }
+    
+    // Helper to set state without toggling logic (for pre-filling)
+    private fun setDayState(view: TextView, isSelected: Boolean) {
+        view.isSelected = isSelected
+        view.setTextColor(if (isSelected) Color.WHITE else Color.GRAY)
+    }
+
+    private fun preFillData() {
+        val existingData = preferencesHelper.getAdvisorData()
+        existingData?.let { data ->
+            // Load both configs from data
+            scheduledConfig = data.scheduledAvailability
+            instantConfig = data.instantAvailability
+            
+            // Initial load - defaults to Scheduled Tab
+            updateUiFromScheduledConfig(scheduledConfig)
+            // Show all options for Scheduled initially
+            binding.layoutInPerson.visibility = View.VISIBLE
+            binding.layoutOfficeVisit.visibility = View.VISIBLE
+
+            // Pre-select days
+            selectedDays.clear()
+            selectedDays.addAll(data.workingDays)
+            
+            val dayViews = mapOf(
+                binding.dayMon to "Monday",
+                binding.dayTue to "Tuesday",
+                binding.dayWed to "Wednesday",
+                binding.dayThu to "Thursday",
+                binding.dayFri to "Friday",
+                binding.daySat to "Saturday",
+                binding.daySun to "Sunday"
+            )
+            
+            dayViews.forEach { (view, day) ->
+               setDayState(view, selectedDays.contains(day))
+            }
+            
+            // These are hidden but we still populate them if needed or to preserve state
+            binding.etStartTime.setText(data.workingHoursStart)
+            binding.etEndTime.setText(data.workingHoursEnd)
+            binding.etAppointmentDuration.setText(data.appointmentDuration.toString())
+            binding.etMaxAppointments.setText(data.maxDailyAppointments.toString())
         }
     }
 
-    return isValid
-}
+    fun saveData(): Boolean {
+        // Save current UI state to the active config before persisting everything
+        saveCurrentTabStateToLocalVar()
 
-private fun isValidTimeFormat(time: String): Boolean {
-    return time.matches(Regex("^([0-1]?[0-9]|2[0-3]):[0-5][0-9]\$"))
-}
+        val existingData = preferencesHelper.getAdvisorData() ?: AdvisorDataClass()
 
-override fun onDestroyView() {
-    super.onDestroyView()
-}
+        val updatedData = existingData.copy(
+            workingDays = selectedDays,
+            
+            // Save both instances
+            scheduledAvailability = scheduledConfig,
+            instantAvailability = instantConfig,
+            
+            // Preserve hidden fields if valid, else keep existing
+            workingHoursStart = binding.etStartTime.text.toString().trim().ifEmpty { existingData.workingHoursStart },
+            workingHoursEnd = binding.etEndTime.text.toString().trim().ifEmpty { existingData.workingHoursEnd },
+            appointmentDuration = binding.etAppointmentDuration.text.toString().toIntOrNull() ?: existingData.appointmentDuration,
+            maxDailyAppointments = binding.etMaxAppointments.text.toString().toIntOrNull() ?: existingData.maxDailyAppointments
+        )
+
+        preferencesHelper.saveAdvisorData(updatedData)
+        return true
+    }
 }
 
 
