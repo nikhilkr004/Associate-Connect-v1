@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:background="@drawable/card_bg"
+    android:padding="12dp"
+    android:layout_margin="4dp"
+    android:gravity="center_vertical">
+
+    <TextView
+        android:id="@+id/tvTimeRange"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:text="03:55 PM - 04:10 PM"
+        android:textColor="@android:color/white"
+        android:textSize="14sp"/>
+
+    <ImageView
+        android:id="@+id/btnRemoveSlot"
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:src="@drawable/close_icon"
+        android:contentDescription="Remove Slot" />
+        <!-- Assuming ic_close exists or use generic -->
+
+</LinearLayout>

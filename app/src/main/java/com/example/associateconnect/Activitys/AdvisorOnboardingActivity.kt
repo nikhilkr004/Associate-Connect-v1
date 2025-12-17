@@ -14,6 +14,7 @@ import com.example.associateconnect.DataClass.BasicInfo
 import com.example.associateconnect.DataClass.ProfessionalInfo
 import com.example.associateconnect.DataClass.EducationInfo
 import com.example.associateconnect.DataClass.AvailabilityInfo
+import com.example.associateconnect.DataClass.PricingInfo
 import com.example.associateconnect.DataClass.ContactPreferences
 import com.example.associateconnect.DataClass.SystemInfo
 import com.example.associateconnect.DataClass.PerformanceInfo
@@ -25,7 +26,10 @@ import com.example.associateconnect.MainActivity
 import com.example.associateconnect.OnboardingFragments.AvailabilityFragment
 import com.example.associateconnect.OnboardingFragments.PersonalDetailsFragment
 import com.example.associateconnect.OnboardingFragments.ProfessionalDetailsFragment
+import com.example.associateconnect.OnboardingFragments.AvailabilitySlotsFragment
+import com.example.associateconnect.OnboardingFragments.PricingFragment
 import com.example.associateconnect.OnboardingFragments.ReviewFragment
+import com.example.associateconnect.DataClass.AvailabilitySchedule
 import com.example.associateconnect.PreferencesHelper.PreferencesHelper
 import com.example.associateconnect.R
 import com.example.associateconnect.databinding.ActivityAdvisorOnboardingBinding
@@ -45,7 +49,7 @@ class AdvisorOnboardingActivity : AppCompatActivity() {
     private val auth = FirebaseAuth.getInstance()
 
     private var currentStep = 1
-    private val totalSteps = 4
+    private val totalSteps = 6
 
     companion object {
         private const val TAG = "AdvisorOnboarding"
@@ -151,13 +155,15 @@ class AdvisorOnboardingActivity : AppCompatActivity() {
                 officeLocation = document.getString("professionalInfo.officeLocation") ?: document.getString("officeLocation") ?: "",
                 specializations = safeGetStringList(document, "professionalInfo.specializations").ifEmpty { safeGetStringList(document, "specializations") },
                 certifications = safeGetStringList(document, "professionalInfo.certifications").ifEmpty { safeGetStringList(document, "certifications") },
-                languages = safeGetStringList(document, "professionalInfo.languages").ifEmpty { safeGetStringList(document, "languages") }
+                languages = safeGetStringList(document, "professionalInfo.languages").ifEmpty { safeGetStringList(document, "languages") },
+                specializationUrls = safeGetStringMap(document, "professionalInfo.specializationUrls") // New Field
             )
 
             val educationInfo = EducationInfo(
                 highestQualification = document.getString("educationInfo.highestQualification") ?: document.getString("highestQualification") ?: "",
                 qualificationField = document.getString("educationInfo.qualificationField") ?: document.getString("qualificationField") ?: "",
-                university = document.getString("educationInfo.university") ?: document.getString("university") ?: ""
+                university = document.getString("educationInfo.university") ?: document.getString("university") ?: "",
+                highestQualificationUrl = document.getString("educationInfo.highestQualificationUrl") ?: "" // New Field
             )
 
             val availabilityInfo = AvailabilityInfo(
@@ -167,11 +173,14 @@ class AdvisorOnboardingActivity : AppCompatActivity() {
                 appointmentDuration = document.getLong("availabilityInfo.appointmentDuration")?.toInt() ?: document.getLong("appointmentDuration")?.toInt() ?: 30,
                 maxDailyAppointments = document.getLong("availabilityInfo.maxDailyAppointments")?.toInt() ?: document.getLong("maxDailyAppointments")?.toInt() ?: 10,
                 scheduledAvailability = safeGetScheduledAvailabilityConfig(document, "availabilityInfo.scheduledAvailability"), // Simplified check, assumes new structure or empty
-                instantAvailability = safeGetInstantAvailabilityConfig(document, "availabilityInfo.instantAvailability") // Simplified check
+                instantAvailability = safeGetInstantAvailabilityConfig(document, "availabilityInfo.instantAvailability"), // Simplified check
+                virtualSchedule = safeGetAvailabilitySchedule(document, "availabilityInfo.virtualSchedule"),
+                inPersonSchedule = safeGetAvailabilitySchedule(document, "availabilityInfo.inPersonSchedule")
             )
 
-            // Fallback for old flat config if new nested config is empty/default (optional logic, kept simple for now)
             // If needed, we could check document.get("scheduledAvailability") if the above returns default.
+            
+            val pricingInfo = safeGetPricingInfo(document, "pricingInfo")
 
             val contactPreferences = ContactPreferences(
                 preferredContactMethod = document.getString("contactPreferences.preferredContactMethod") ?: document.getString("preferredContactMethod") ?: "",
@@ -208,6 +217,7 @@ class AdvisorOnboardingActivity : AppCompatActivity() {
                 professionalInfo = professionalInfo,
                 educationInfo = educationInfo,
                 availabilityInfo = availabilityInfo,
+                pricingInfo = pricingInfo,
                 contactPreferences = contactPreferences,
                 systemInfo = systemInfo,
                 performanceInfo = performanceInfo,
@@ -289,13 +299,15 @@ class AdvisorOnboardingActivity : AppCompatActivity() {
                 employeeId = if (new.professionalInfo.employeeId.isNotEmpty()) new.professionalInfo.employeeId else existing.professionalInfo.employeeId,
                 experience = if (new.professionalInfo.experience > 0) new.professionalInfo.experience else existing.professionalInfo.experience,
                 bio = if (new.professionalInfo.bio.isNotEmpty()) new.professionalInfo.bio else existing.professionalInfo.bio,
-                // Lists protected
-                specializations = existing.professionalInfo.specializations,
-                certifications = existing.professionalInfo.certifications,
-                languages = existing.professionalInfo.languages
+                // Allow overriding lists if new data is provided
+                specializations = if (new.professionalInfo.specializations.isNotEmpty()) new.professionalInfo.specializations else existing.professionalInfo.specializations,
+                specializationUrls = if (new.professionalInfo.specializationUrls.isNotEmpty()) new.professionalInfo.specializationUrls else existing.professionalInfo.specializationUrls,
+                certifications = if (new.professionalInfo.certifications.isNotEmpty()) new.professionalInfo.certifications else existing.professionalInfo.certifications,
+                languages = if (new.professionalInfo.languages.isNotEmpty()) new.professionalInfo.languages else existing.professionalInfo.languages
             ),
             educationInfo = existing.educationInfo.copy(
                 highestQualification = if (new.educationInfo.highestQualification.isNotEmpty()) new.educationInfo.highestQualification else existing.educationInfo.highestQualification,
+                highestQualificationUrl = if (new.educationInfo.highestQualificationUrl.isNotEmpty()) new.educationInfo.highestQualificationUrl else existing.educationInfo.highestQualificationUrl,
                 university = if (new.educationInfo.university.isNotEmpty()) new.educationInfo.university else existing.educationInfo.university
             ),
             availabilityInfo = existing.availabilityInfo.copy(
@@ -305,8 +317,11 @@ class AdvisorOnboardingActivity : AppCompatActivity() {
                  appointmentDuration = if (new.availabilityInfo.appointmentDuration > 0) new.availabilityInfo.appointmentDuration else existing.availabilityInfo.appointmentDuration,
                  maxDailyAppointments = if (new.availabilityInfo.maxDailyAppointments > 0) new.availabilityInfo.maxDailyAppointments else existing.availabilityInfo.maxDailyAppointments,
                  scheduledAvailability = new.availabilityInfo.scheduledAvailability,
-                 instantAvailability = new.availabilityInfo.instantAvailability
+                 instantAvailability = new.availabilityInfo.instantAvailability,
+                 virtualSchedule = new.availabilityInfo.virtualSchedule,
+                 inPersonSchedule = new.availabilityInfo.inPersonSchedule
             ),
+            pricingInfo = if (new.pricingInfo.instantChatFee != 0 || new.pricingInfo.scheduledChatFee != 0) new.pricingInfo else existing.pricingInfo, // Simple check if new data has any values
             resources = existing.resources.copy(
                 documentUrls = existing.resources.documentUrls // PROTECTED
             ),
@@ -376,7 +391,9 @@ class AdvisorOnboardingActivity : AppCompatActivity() {
             1 -> PersonalDetailsFragment()
             2 -> ProfessionalDetailsFragment()
             3 -> AvailabilityFragment()
-            4 -> ReviewFragment()
+            4 -> AvailabilitySlotsFragment()
+            5 -> PricingFragment()
+            6 -> ReviewFragment()
             else -> PersonalDetailsFragment()
         }
 
@@ -392,6 +409,8 @@ class AdvisorOnboardingActivity : AppCompatActivity() {
             is PersonalDetailsFragment -> currentFragment.saveData()
             is ProfessionalDetailsFragment -> currentFragment.saveData()
             is AvailabilityFragment -> currentFragment.saveData()
+            is AvailabilitySlotsFragment -> currentFragment.saveData()
+            is PricingFragment -> currentFragment.saveData()
             is ReviewFragment -> true 
             else -> true
         }
@@ -403,13 +422,20 @@ class AdvisorOnboardingActivity : AppCompatActivity() {
         updateStepIndicator(binding.step2Indicator, 2)
         updateStepIndicator(binding.step3Indicator, 3)
         updateStepIndicator(binding.step4Indicator, 4)
+        updateStepIndicator(binding.step5Indicator, 5)
+        updateStepIndicator(binding.step6Indicator, 6)
+        // Note: Assuming there is a step6Indicator in layout or we reuse one? 
+        // If layout doesn't have step6, we might need to add it or just support 6 steps logically.
+        // For now, I will not update step6Indicator as it doesn't exist in XML yet.
 
         // Update Title
         binding.stepTitle.text = when (currentStep) {
             1 -> "Personal Details"
             2 -> "Professional Details"
-            3 -> "Availability"
-            4 -> "Review & Submit"
+            3 -> "Availability Configuration"
+            4 -> "Set Availability Slots"
+            5 -> "Set Advising Fees"
+            6 -> "Review & Submit"
             else -> "Onboarding"
         }
 
@@ -509,6 +535,7 @@ class AdvisorOnboardingActivity : AppCompatActivity() {
              professionalInfo = ProfessionalInfo(),
              educationInfo = EducationInfo(),
              availabilityInfo = AvailabilityInfo(),
+             pricingInfo = PricingInfo(),
              contactPreferences = ContactPreferences(),
              systemInfo = SystemInfo(),
              performanceInfo = PerformanceInfo(),
@@ -565,6 +592,46 @@ class AdvisorOnboardingActivity : AppCompatActivity() {
             }
         } catch (e: Exception) {
             InstantAvailabilityConfig()
+        }
+    }
+
+    private fun safeGetAvailabilitySchedule(document: DocumentSnapshot, field: String): AvailabilitySchedule {
+        return try {
+            val map = document.get(field) as? Map<String, Any>
+            if (map != null) {
+                AvailabilitySchedule(
+                    startTime = map["startTime"] as? String ?: "",
+                    endTime = map["endTime"] as? String ?: "",
+                    activeDays = (map["activeDays"] as? List<*>)?.filterIsInstance<String>() ?: emptyList(),
+                    duration = (map["duration"] as? Long)?.toInt() ?: 15,
+                    generatedSlots = (map["generatedSlots"] as? List<*>)?.filterIsInstance<String>() ?: emptyList()
+                )
+            } else {
+                AvailabilitySchedule()
+            }
+        } catch (e: Exception) {
+            AvailabilitySchedule()
+        }
+    }
+
+    private fun safeGetPricingInfo(document: DocumentSnapshot, field: String): PricingInfo {
+        return try {
+             val map = document.get(field) as? Map<String, Any>
+             if (map != null) {
+                 PricingInfo(
+                     instantChatFee = (map["instantChatFee"] as? Long)?.toInt() ?: 0,
+                     instantAudioFee = (map["instantAudioFee"] as? Long)?.toInt() ?: 0,
+                     instantVideoFee = (map["instantVideoFee"] as? Long)?.toInt() ?: 0,
+                     scheduledChatFee = (map["scheduledChatFee"] as? Long)?.toInt() ?: 0,
+                     scheduledAudioFee = (map["scheduledAudioFee"] as? Long)?.toInt() ?: 0,
+                     scheduledVideoFee = (map["scheduledVideoFee"] as? Long)?.toInt() ?: 0,
+                     scheduledInPersonFee = (map["scheduledInPersonFee"] as? Long)?.toInt() ?: 0
+                 )
+             } else {
+                 PricingInfo()
+             }
+        } catch (e: Exception) {
+            PricingInfo()
         }
     }
 

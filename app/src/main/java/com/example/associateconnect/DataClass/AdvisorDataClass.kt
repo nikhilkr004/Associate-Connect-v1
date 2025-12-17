@@ -26,17 +26,29 @@ data class ProfessionalInfo(
     val officeLocation: String = "",
     val specializations: List<String> = emptyList(),
     val certifications: List<String> = emptyList(),
-    val languages: List<String> = emptyList()
+    val languages: List<String> = emptyList(),
+    // 🔥 NEW: Map of Specialization Name -> Certificate URL
+    val specializationUrls: Map<String, String> = emptyMap()
 )
 
 // 🔹 3. Education
 data class EducationInfo(
     val highestQualification: String = "",
     val qualificationField: String = "",
-    val university: String = ""
+    val university: String = "",
+    // 🔥 NEW: URL for the highest qualification certificate
+    val highestQualificationUrl: String = ""
 )
 
 // 🔹 4. Availability & Scheduling
+data class AvailabilitySchedule(
+    val startTime: String = "",
+    val endTime: String = "",
+    val activeDays: List<String> = emptyList(),
+    val duration: Int = 15,
+    val generatedSlots: List<String> = emptyList()
+)
+
 data class AvailabilityInfo(
     val workingDays: List<String> = emptyList(),
     val workingHoursStart: String = "",
@@ -44,16 +56,32 @@ data class AvailabilityInfo(
     val appointmentDuration: Int = 30,
     val maxDailyAppointments: Int = 10,
     val scheduledAvailability: ScheduledAvailabilityConfig = ScheduledAvailabilityConfig(),
-    val instantAvailability: InstantAvailabilityConfig = InstantAvailabilityConfig()
+    val instantAvailability: InstantAvailabilityConfig = InstantAvailabilityConfig(),
+    val virtualSchedule: AvailabilitySchedule = AvailabilitySchedule(),
+    val inPersonSchedule: AvailabilitySchedule = AvailabilitySchedule()
 )
 
-// 🔹 5. Communication Preferences
+// 🔹 5. Pricing Information
+data class PricingInfo(
+    // Instant (Per Minute)
+    val instantChatFee: Int = 0,
+    val instantAudioFee: Int = 0,
+    val instantVideoFee: Int = 0,
+    
+    // Scheduled (Per Session - e.g. 30 mins)
+    val scheduledChatFee: Int = 0,
+    val scheduledAudioFee: Int = 0,
+    val scheduledVideoFee: Int = 0,
+    val scheduledInPersonFee: Int = 0
+)
+
+// 🔹 6. Communication Preferences
 data class ContactPreferences(
     val preferredContactMethod: String = "",
     val responseTime: String = ""
 )
 
-// 🔹 6. System & Permissions
+// 🔹 7. System & Permissions
 data class SystemInfo(
     val userRole: String = "advisor",
     val accessLevel: String = "basic",
@@ -61,22 +89,21 @@ data class SystemInfo(
     val canManageResources: Boolean = false
 )
 
-// 🔹 7. Performance & Reviews
+// 🔹 8. Performance & Reviews
 data class PerformanceInfo(
     val totalStudentsAdvised: Int = 0,
     val rating: Double = 0.0,
     val reviewCount: Int = 0
 )
 
-// 🔹 8. Links & Documents
+// 🔹 9. Links & Documents
 data class Resources(
     val linkedinProfile: String = "",
     val website: String = "",
     val documentUrls: Map<String, String> = emptyMap()
 )
 
-// 🔹 9. Timestamps
-// 🔹 9. Timestamps
+// 🔹 10. Timestamps
 data class TimeInfo(
     val createdAt: Timestamp = Timestamp.now(),
     val updatedAt: Timestamp = Timestamp.now(),
@@ -89,6 +116,7 @@ data class AdvisorDataClass(
     val professionalInfo: ProfessionalInfo = ProfessionalInfo(),
     val educationInfo: EducationInfo = EducationInfo(),
     val availabilityInfo: AvailabilityInfo = AvailabilityInfo(),
+    val pricingInfo: PricingInfo = PricingInfo(),
     val contactPreferences: ContactPreferences = ContactPreferences(),
     val systemInfo: SystemInfo = SystemInfo(),
     val performanceInfo: PerformanceInfo = PerformanceInfo(),

@@ -26,7 +26,6 @@
             android:textColor="#000000"
             android:gravity="center" />
 
-        <!-- Step Indicators -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -45,7 +44,7 @@
                 android:textSize="14sp" />
 
             <View
-                android:layout_width="40dp"
+                android:layout_width="16dp"
                 android:layout_height="2dp"
                 android:background="#E0E0E0"
                 android:layout_gravity="center_vertical" />
@@ -61,7 +60,7 @@
                 android:textSize="14sp" />
 
             <View
-                android:layout_width="40dp"
+                android:layout_width="16dp"
                 android:layout_height="2dp"
                 android:background="#E0E0E0"
                 android:layout_gravity="center_vertical" />
@@ -77,7 +76,7 @@
                 android:textSize="14sp" />
 
             <View
-                android:layout_width="40dp"
+                android:layout_width="16dp"
                 android:layout_height="2dp"
                 android:background="#E0E0E0"
                 android:layout_gravity="center_vertical" />
@@ -88,6 +87,38 @@
                 android:layout_height="30dp"
                 android:gravity="center"
                 android:text="4"
+                android:textColor="#666666"
+                android:background="@drawable/step_indicator_inactive"
+                android:textSize="14sp" />
+
+            <View
+                android:layout_width="16dp"
+                android:layout_height="2dp"
+                android:background="#E0E0E0"
+                android:layout_gravity="center_vertical" />
+
+            <TextView
+                android:id="@+id/step5_indicator"
+                android:layout_width="30dp"
+                android:layout_height="30dp"
+                android:gravity="center"
+                android:text="5"
+                android:textColor="#666666"
+                android:background="@drawable/step_indicator_inactive"
+                android:textSize="14sp" />
+
+            <View
+                android:layout_width="16dp"
+                android:layout_height="2dp"
+                android:background="#E0E0E0"
+                android:layout_gravity="center_vertical" />
+
+            <TextView
+                android:id="@+id/step6_indicator"
+                android:layout_width="30dp"
+                android:layout_height="30dp"
+                android:gravity="center"
+                android:text="6"
                 android:textColor="#666666"
                 android:background="@drawable/step_indicator_inactive"
                 android:textSize="14sp" />
