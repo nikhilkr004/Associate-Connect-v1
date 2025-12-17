@@ -10,7 +10,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.example.associateconnect.DataClass.AdvisorDataClass
-import com.example.associateconnect.DataClass.AvailabilityConfig
+
 import com.example.associateconnect.DataClass.InstantAvailabilityConfig
 import com.example.associateconnect.DataClass.ScheduledAvailabilityConfig
 import com.example.associateconnect.MainActivity
