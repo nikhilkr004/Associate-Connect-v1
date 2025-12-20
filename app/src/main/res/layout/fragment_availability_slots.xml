@@ -5,27 +5,15 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="#0D1117"
     tools:context=".OnboardingFragments.AvailabilitySlotsFragment">
-
-    <!-- Header -->
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Set Your Availability"
-        android:textColor="@android:color/white"
-        android:textSize="20sp"
-        android:gravity="center"
-        android:textStyle="bold"
-        android:layout_marginTop="16dp"
-        android:layout_marginBottom="16dp"/>
 
     <!-- Tabs -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/_2sdp"
         android:layout_marginHorizontal="16dp"
-        android:background="@drawable/card_bg"
+        android:background="@drawable/double_bg"
         android:orientation="horizontal"
         android:padding="4dp">
 
@@ -34,11 +22,10 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:background="@drawable/tab_selected_bg"
             android:gravity="center"
             android:paddingVertical="10dp"
             android:text="Virtual"
-            android:textColor="#2E7D32"
+            android:textColor="@color/green"
             android:textStyle="bold" />
 
         <TextView
@@ -48,8 +35,9 @@
             android:layout_weight="1"
             android:gravity="center"
             android:paddingVertical="10dp"
+
             android:text="In Person"
-            android:textColor="@android:color/white"
+            android:textColor="@color/green"
             android:textStyle="bold" />
     </LinearLayout>
 
@@ -78,7 +66,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:orientation="vertical"
-                    android:background="@drawable/card_bg"
+                    android:background="@drawable/double_bg"
                     android:padding="12dp"
                     android:layout_marginEnd="8dp">
 
@@ -106,7 +94,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="09:00 AM"
-                            android:textColor="@android:color/white"
+                            android:textColor="@color/green"
                             android:textSize="18sp"/>
                     </LinearLayout>
                 </LinearLayout>
@@ -118,7 +106,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:orientation="vertical"
-                    android:background="@drawable/card_bg"
+                    android:background="@drawable/double_bg"
                     android:padding="12dp"
                     android:layout_marginStart="8dp">
 
@@ -146,7 +134,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="05:00 PM"
-                            android:textColor="@android:color/white"
+                            android:textColor="@color/green"
                             android:textSize="18sp"/>
                     </LinearLayout>
                 </LinearLayout>
@@ -157,7 +145,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Select Active Days"
-                android:textColor="@color/gray"
+                android:textColor="@color/green"
                 android:layout_marginTop="24dp"
                 android:layout_marginBottom="12dp"/>
 
@@ -182,7 +170,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Pick Duration"
-                android:textColor="@color/gray"
+                android:textColor="@color/green"
                 android:layout_marginTop="24dp"
                 android:layout_marginBottom="12dp"/>
 
@@ -200,8 +188,8 @@
                     android:text="15 min"
                     android:gravity="center"
                     android:paddingVertical="12dp"
-                    android:background="@drawable/eleveted_bg"
-                    android:textColor="@android:color/white"
+                    android:background="@drawable/double_bg"
+                    android:textColor="@android:color/black"
                     android:layout_marginEnd="8dp"/>
 
                 <TextView
@@ -212,8 +200,8 @@
                     android:text="30 min"
                     android:gravity="center"
                     android:paddingVertical="12dp"
-                    android:background="@drawable/eleveted_bg"
-                    android:textColor="@android:color/white"
+                    android:background="@drawable/double_bg"
+                    android:textColor="@color/green"
                     android:layout_marginHorizontal="4dp"/>
 
                 <TextView
@@ -224,8 +212,8 @@
                     android:text="45 min"
                     android:gravity="center"
                     android:paddingVertical="12dp"
-                    android:background="@drawable/eleveted_bg"
-                    android:textColor="@android:color/white"
+                    android:background="@drawable/double_bg"
+                    android:textColor="@color/green"
                     android:layout_marginStart="8dp"/>
             </LinearLayout>
 
@@ -245,20 +233,20 @@
                     <View
                         android:layout_width="16dp"
                         android:layout_height="1dp"
-                        android:background="#333"
+                        android:background="@color/gray"
                        />
                     <TextView
                         android:id="@+id/tvSlotsHeader"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Virtual Slots"
-                        android:textColor="@color/gray"
+                        android:textColor="@color/green"
                         android:layout_marginStart="8dp"
                         android:layout_marginEnd="8dp"/>
                     <View
                         android:layout_width="match_parent"
                         android:layout_height="1dp"
-                        android:background="#333"
+                        android:background="@color/gray"
                         />
                 </LinearLayout>
 
@@ -266,21 +254,22 @@
                     android:id="@+id/btnChangeSlots"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/card_bg"
+                    android:background="@drawable/double_bg"
                     android:padding="16dp">
                     
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Change Slots"
-                        android:textColor="@android:color/white"
+                        android:gravity="center"
+                        android:textColor="@color/green"
                         android:textSize="16sp"/>
                         
                     <ImageView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:src="@drawable/next"
-                        app:tint="#2196F3"
+                        app:tint="@color/green"
                         android:layout_alignParentEnd="true"/>
                 </RelativeLayout>
 
@@ -294,16 +283,7 @@
                     tools:listitem="@layout/item_time_slot"/>
             </LinearLayout>
             
-             <Button
-                android:id="@+id/btnSave"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="32dp"
-                android:backgroundTint="#2196F3"
-                android:paddingVertical="12dp"
-                android:text="Save"
-                android:textColor="@android:color/white"
-                android:textStyle="bold" />
+
 
         </LinearLayout>
     </ScrollView>

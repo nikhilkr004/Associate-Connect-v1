@@ -23,6 +23,7 @@ import com.bumptech.glide.Glide
 import com.example.associateconnect.AppConstants
 import com.example.associateconnect.PreferencesHelper.ZegoCallManager
 import com.example.associateconnect.R
+import com.example.associateconnect.Fragments.ChatBottomSheetFragment
 import com.example.associateconnect.databinding.ActivityAdvisorVideoCallBinding
 import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
@@ -289,6 +290,16 @@ class AdvisorVideoCallActivity : AppCompatActivity(), ZegoCallManager.ZegoEventL
 
         binding.btnSwitchCamera.setOnClickListener {
             switchCamera()
+        }
+
+        binding.chat.setOnClickListener {
+            val advisorId = auth.currentUser?.uid ?: ""
+            if (currentCallId.isNotEmpty() && advisorId.isNotEmpty()) {
+                val chatFragment = ChatBottomSheetFragment(currentCallId, advisorId)
+                chatFragment.show(supportFragmentManager, "ChatBottomSheet")
+            } else {
+                Toast.makeText(this, "Cannot open chat: Missing Call ID or User ID", Toast.LENGTH_SHORT).show()
+            }
         }
     }
 

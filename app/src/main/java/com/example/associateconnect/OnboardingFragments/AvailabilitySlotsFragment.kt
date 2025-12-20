@@ -90,12 +90,7 @@ class AvailabilitySlotsFragment : Fragment() {
         binding.rvSlots.layoutManager = GridLayoutManager(requireContext(), 2)
         binding.rvSlots.adapter = slotsAdapter
 
-        // Save
-        binding.btnSave.setOnClickListener {
-            saveCurrentTabState()
-            saveToPreferences()
-            Toast.makeText(requireContext(), "Availability Saved", Toast.LENGTH_SHORT).show()
-        }
+
 
         // Change/Add Slots
         binding.btnChangeSlots.setOnClickListener {

@@ -1,0 +1,87 @@
+package com.example.associateconnect.Repository
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
+import android.util.Log
+import com.google.firebase.storage.FirebaseStorage
+import java.io.ByteArrayOutputStream
+import java.util.UUID
+
+class StorageRepository(private val context: Context) {
+
+    private val storageRef = FirebaseStorage.getInstance().reference
+
+    fun uploadFile(uri: Uri, type: String, callback: (String?) -> Unit) {
+        val path = if (type == "image") "chat_images/${UUID.randomUUID()}.jpg" else "chat_documents/${UUID.randomUUID()}_${getFileName(uri)}"
+        val ref = storageRef.child(path)
+
+        if (type == "image") {
+            val data = compressImage(uri)
+            if (data != null) {
+                ref.putBytes(data)
+                    .addOnSuccessListener {
+                        ref.downloadUrl.addOnSuccessListener { uri -> callback(uri.toString()) }
+                    }
+                    .addOnFailureListener {
+                        Log.e("StorageRepository", "Upload failed: ${it.message}")
+                        callback(null)
+                    }
+            } else {
+                callback(null)
+            }
+        } else {
+            ref.putFile(uri)
+                .addOnSuccessListener {
+                    ref.downloadUrl.addOnSuccessListener { uri -> callback(uri.toString()) }
+                }
+                .addOnFailureListener {
+                    Log.e("StorageRepository", "Upload failed: ${it.message}")
+                    callback(null)
+                }
+        }
+    }
+
+    private fun compressImage(uri: Uri): ByteArray? {
+        return try {
+            val inputStream = context.contentResolver.openInputStream(uri)
+            val bitmap = BitmapFactory.decodeStream(inputStream)
+            val outputStream = ByteArrayOutputStream()
+            bitmap.compress(Bitmap.CompressFormat.JPEG, 60, outputStream)
+            outputStream.toByteArray()
+        } catch (e: Exception) {
+            Log.e("StorageRepository", "Compression failed: ${e.message}")
+            null
+        }
+    }
+
+    private fun getFileName(uri: Uri): String {
+        return try {
+            var result: String? = null
+            if (uri.scheme == "content") {
+                val cursor = context.contentResolver.query(uri, null, null, null, null)
+                try {
+                    if (cursor != null && cursor.moveToFirst()) {
+                        val index = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+                        if (index >= 0) {
+                            result = cursor.getString(index)
+                        }
+                    }
+                } finally {
+                    cursor?.close()
+                }
+            }
+            if (result == null) {
+                result = uri.path
+                val cut = result?.lastIndexOf('/')
+                if (cut != null && cut != -1) {
+                    result = result!!.substring(cut + 1)
+                }
+            }
+            result ?: "document"
+        } catch (e: Exception) {
+            "document"
+        }
+    }
+}

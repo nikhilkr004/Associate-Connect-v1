@@ -28,7 +28,6 @@ import com.example.associateconnect.OnboardingFragments.PersonalDetailsFragment
 import com.example.associateconnect.OnboardingFragments.ProfessionalDetailsFragment
 import com.example.associateconnect.OnboardingFragments.AvailabilitySlotsFragment
 import com.example.associateconnect.OnboardingFragments.PricingFragment
-import com.example.associateconnect.OnboardingFragments.ReviewFragment
 import com.example.associateconnect.DataClass.AvailabilitySchedule
 import com.example.associateconnect.PreferencesHelper.PreferencesHelper
 import com.example.associateconnect.R
@@ -49,7 +48,7 @@ class AdvisorOnboardingActivity : AppCompatActivity() {
     private val auth = FirebaseAuth.getInstance()
 
     private var currentStep = 1
-    private val totalSteps = 6
+    private val totalSteps = 5 // Reduced to 5 (Removed ReviewFragment)
 
     companion object {
         private const val TAG = "AdvisorOnboarding"
@@ -78,9 +77,11 @@ class AdvisorOnboardingActivity : AppCompatActivity() {
         loadExistingDataFromFirebase()
 
         setupClickListeners()
+        // UI initialization deferred to startOnboarding() called after data load
+    }
 
-        // Restore current step if exists
-        // currentStep = preferencesHelper.getCurrentStep()
+    private fun startOnboarding() {
+        Log.d(TAG, "🚀 Starting Onboarding at step $currentStep")
         currentStep = 1 // Force start at first step as requested
         loadStepFragment(currentStep)
         updateUI()
@@ -92,13 +93,17 @@ class AdvisorOnboardingActivity : AppCompatActivity() {
         if (currentUser == null) {
             // User not logged in, use empty data
             initializeWithDefaultData()
+            startOnboarding()
             return
         }
+
+        com.example.associateconnect.DialogUtils.showLoadingDialog(this, "Loading Profile...")
 
         firestore.collection("advisors")
             .document(currentUser.uid)
             .get()
             .addOnSuccessListener { document ->
+                com.example.associateconnect.DialogUtils.hideLoadingDialog()
                 try {
                     if (document.exists()) {
                         // 🔥 MANUAL DESERIALIZATION use karo error avoid karne ke liye
@@ -109,6 +114,9 @@ class AdvisorOnboardingActivity : AppCompatActivity() {
                             Log.d(TAG, "📁 Documents count: ${data.resources.documentUrls.size}")
                             Log.d(TAG, "🖼️ Profile image: ${data.basicInfo.profileImage}")
                             Log.d(TAG, "📚 Specializations: ${data.professionalInfo.specializations.size}")
+                            Log.d(TAG, "📍 Office Location: '${data.professionalInfo.officeLocation}'")
+                            Log.d(TAG, "📅 Virtual Slots: ${data.availabilityInfo.virtualSchedule.generatedSlots.size}")
+                            Log.d(TAG, "📅 In-Person Slots: ${data.availabilityInfo.inPersonSchedule.generatedSlots.size}")
                             Log.d(TAG, "🔤 Languages: ${data.professionalInfo.languages.size}")
                             Log.d(TAG, "📜 Certifications: ${data.professionalInfo.certifications.size}")
                         }
@@ -122,37 +130,156 @@ class AdvisorOnboardingActivity : AppCompatActivity() {
                     initializeWithRegistrationData(currentUser)
                     Toast.makeText(this, "Using registration data due to format issues", Toast.LENGTH_LONG).show()
                 }
+                // Always start onboarding after attempt
+                startOnboarding()
             }
             .addOnFailureListener { exception ->
+                com.example.associateconnect.DialogUtils.hideLoadingDialog()
                 // Error case - registration data se initialize karo
                 initializeWithRegistrationData(currentUser)
                 Log.e(TAG, "❌ Failed to load data: ${exception.message}")
                 Toast.makeText(this, "Using registration data", Toast.LENGTH_SHORT).show()
+                startOnboarding()
             }
+    }
+// ... (skip manualDeserializeAdvisorData and other helpers)
+
+    private fun setupClickListeners() {
+        binding.btnNext.setOnClickListener {
+            if (validateCurrentStep()) {
+                if (currentStep < totalSteps) {
+                    currentStep++
+                    preferencesHelper.setCurrentStep(currentStep)
+                    loadStepFragment(currentStep)
+                    updateUI()
+                } else {
+                    completeOnboarding()
+                }
+            }
+        }
+
+        binding.btnPrevious.setOnClickListener {
+            // Validate and Save current step data before going back
+            if (validateCurrentStep()) {
+                if (currentStep > 1) {
+                    currentStep--
+                    preferencesHelper.setCurrentStep(currentStep)
+                    loadStepFragment(currentStep)
+                    updateUI()
+                }
+            } else {
+                Toast.makeText(this, "Please fix errors to save changes", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun loadStepFragment(step: Int) {
+        val fragment = when (step) {
+            1 -> PersonalDetailsFragment()
+            2 -> ProfessionalDetailsFragment()
+            3 -> AvailabilityFragment()
+            4 -> AvailabilitySlotsFragment()
+            5 -> PricingFragment()
+            else -> PersonalDetailsFragment()
+        }
+
+        supportFragmentManager.beginTransaction()
+            .replace(R.id.fragment_container, fragment)
+            .commit()
+    }
+
+    private fun validateCurrentStep(): Boolean {
+        val currentFragment = supportFragmentManager.findFragmentById(R.id.fragment_container)
+        
+        return when (currentFragment) {
+            is PersonalDetailsFragment -> currentFragment.saveData()
+            is ProfessionalDetailsFragment -> currentFragment.saveData()
+            is AvailabilityFragment -> currentFragment.saveData()
+            is AvailabilitySlotsFragment -> currentFragment.saveData()
+            is PricingFragment -> currentFragment.saveData()
+            else -> true
+        }
+    }
+
+    private fun updateUI() {
+        // Update Step Indicators
+        updateStepIndicator(binding.step1Indicator, 1)
+        updateStepIndicator(binding.step2Indicator, 2)
+        updateStepIndicator(binding.step3Indicator, 3)
+        updateStepIndicator(binding.step4Indicator, 4)
+        updateStepIndicator(binding.step5Indicator, 5)
+
+        // Update Title
+        binding.stepTitle.text = when (currentStep) {
+            1 -> "Personal Details"
+            2 -> "Professional Details"
+            3 -> "Availability Configuration"
+            4 -> "Set Availability Slots"
+            5 -> "Set Advising Fees"
+            else -> "Onboarding"
+        }
+
+        // Update Buttons
+        if (currentStep == 1) {
+            binding.btnPrevious.visibility = View.GONE
+        } else {
+            binding.btnPrevious.visibility = View.VISIBLE
+        }
+
+        if (currentStep == totalSteps) {
+            binding.btnNext.text = "Submit Profile"
+        } else {
+            binding.btnNext.text = "Next"
+        }
+    }
+    // 🔥 Helper function for safe string retrieval - Prioritizes native Firestore paths
+    private fun safeGetString(document: DocumentSnapshot, field: String): String {
+        return try {
+            // 1. Try native retrieval (handles "parent.child" dot notation automatically)
+            val valStr = document.getString(field)
+            if (!valStr.isNullOrEmpty()) return valStr
+            
+            val valObj = document.get(field)
+            if (valObj != null) return valObj.toString()
+
+            // 2. Manual fallback for Map structures if native fails (Rare, prevents regression)
+            if (field.contains(".")) {
+                val parts = field.split(".")
+                if (parts.size == 2) {
+                    val map = document.get(parts[0]) as? Map<*, *>
+                    val res = map?.get(parts[1])?.toString() ?: ""
+                    return res
+                }
+            }
+            ""
+        } catch (e: Exception) {
+            Log.e(TAG, "Error safeGetString $field: ${e.message}")
+            ""
+        }
     }
 
     // 🔥 MANUAL DESERIALIZATION function to handle data format issues
     private fun manualDeserializeAdvisorData(document: DocumentSnapshot): AdvisorDataClass? {
         return try {
             val basicInfo = BasicInfo(
-                id = document.getString("basicInfo.id") ?: document.getString("id") ?: "",
-                name = document.getString("basicInfo.name") ?: document.getString("name") ?: "",
-                email = document.getString("basicInfo.email") ?: document.getString("email") ?: "",
-                phoneNumber = document.getString("basicInfo.phoneNumber") ?: document.getString("phoneNumber") ?: "",
-                gender = document.getString("basicInfo.gender") ?: document.getString("gender") ?: "",
-                city = document.getString("basicInfo.city") ?: document.getString("city") ?: "",
-                profileImage = document.getString("basicInfo.profileImage") ?: document.getString("profileimage") ?: "",
-                status = document.getString("basicInfo.status") ?: document.getString("status") ?: ""
+                id = safeGetString(document, "basicInfo.id").ifEmpty { safeGetString(document, "id") },
+                name = safeGetString(document, "basicInfo.name").ifEmpty { safeGetString(document, "name") },
+                email = safeGetString(document, "basicInfo.email").ifEmpty { safeGetString(document, "email") },
+                phoneNumber = safeGetString(document, "basicInfo.phoneNumber").ifEmpty { safeGetString(document, "phoneNumber") },
+                gender = safeGetString(document, "basicInfo.gender").ifEmpty { safeGetString(document, "gender") },
+                city = safeGetString(document, "basicInfo.city").ifEmpty { safeGetString(document, "city") },
+                profileImage = safeGetString(document, "basicInfo.profileImage").ifEmpty { safeGetString(document, "profileimage") },
+                status = safeGetString(document, "basicInfo.status").ifEmpty { safeGetString(document, "status") }
             )
 
             val professionalInfo = ProfessionalInfo(
-                designation = document.getString("professionalInfo.designation") ?: document.getString("designation") ?: "",
-                department = document.getString("professionalInfo.department") ?: document.getString("department") ?: "",
+                designation = safeGetString(document, "professionalInfo.designation").ifEmpty { safeGetString(document, "designation") },
+                department = safeGetString(document, "professionalInfo.department").ifEmpty { safeGetString(document, "department") },
                 experience = document.getLong("professionalInfo.experience")?.toInt() ?: document.getLong("experience")?.toInt() ?: 0,
                 yearsInOrganization = document.getLong("professionalInfo.yearsInOrganization")?.toInt() ?: document.getLong("yearsInOrganization")?.toInt() ?: 0,
-                employeeId = document.getString("professionalInfo.employeeId") ?: document.getString("employeeId") ?: "",
-                bio = document.getString("professionalInfo.bio") ?: document.getString("bio") ?: "",
-                officeLocation = document.getString("professionalInfo.officeLocation") ?: document.getString("officeLocation") ?: "",
+                employeeId = safeGetString(document, "professionalInfo.employeeId").ifEmpty { safeGetString(document, "employeeId") },
+                bio = safeGetString(document, "professionalInfo.bio").ifEmpty { safeGetString(document, "bio") },
+                officeLocation = safeGetString(document, "professionalInfo.officeLocation").ifEmpty { safeGetString(document, "officeLocation") },
                 specializations = safeGetStringList(document, "professionalInfo.specializations").ifEmpty { safeGetStringList(document, "specializations") },
                 certifications = safeGetStringList(document, "professionalInfo.certifications").ifEmpty { safeGetStringList(document, "certifications") },
                 languages = safeGetStringList(document, "professionalInfo.languages").ifEmpty { safeGetStringList(document, "languages") },
@@ -160,16 +287,16 @@ class AdvisorOnboardingActivity : AppCompatActivity() {
             )
 
             val educationInfo = EducationInfo(
-                highestQualification = document.getString("educationInfo.highestQualification") ?: document.getString("highestQualification") ?: "",
-                qualificationField = document.getString("educationInfo.qualificationField") ?: document.getString("qualificationField") ?: "",
-                university = document.getString("educationInfo.university") ?: document.getString("university") ?: "",
-                highestQualificationUrl = document.getString("educationInfo.highestQualificationUrl") ?: "" // New Field
+                highestQualification = safeGetString(document, "educationInfo.highestQualification").ifEmpty { safeGetString(document, "highestQualification") },
+                qualificationField = safeGetString(document, "educationInfo.qualificationField").ifEmpty { safeGetString(document, "qualificationField") },
+                university = safeGetString(document, "educationInfo.university").ifEmpty { safeGetString(document, "university") },
+                highestQualificationUrl = safeGetString(document, "educationInfo.highestQualificationUrl") // New Field
             )
 
             val availabilityInfo = AvailabilityInfo(
                 workingDays = safeGetStringList(document, "availabilityInfo.workingDays").ifEmpty { safeGetStringList(document, "workingDays") },
-                workingHoursStart = document.getString("availabilityInfo.workingHoursStart") ?: document.getString("workingHoursStart") ?: "",
-                workingHoursEnd = document.getString("availabilityInfo.workingHoursEnd") ?: document.getString("workingHoursEnd") ?: "",
+                workingHoursStart = safeGetString(document, "availabilityInfo.workingHoursStart").ifEmpty { safeGetString(document, "workingHoursStart") },
+                workingHoursEnd = safeGetString(document, "availabilityInfo.workingHoursEnd").ifEmpty { safeGetString(document, "workingHoursEnd") },
                 appointmentDuration = document.getLong("availabilityInfo.appointmentDuration")?.toInt() ?: document.getLong("appointmentDuration")?.toInt() ?: 30,
                 maxDailyAppointments = document.getLong("availabilityInfo.maxDailyAppointments")?.toInt() ?: document.getLong("maxDailyAppointments")?.toInt() ?: 10,
                 scheduledAvailability = safeGetScheduledAvailabilityConfig(document, "availabilityInfo.scheduledAvailability"), // Simplified check, assumes new structure or empty
@@ -177,23 +304,23 @@ class AdvisorOnboardingActivity : AppCompatActivity() {
                 virtualSchedule = safeGetAvailabilitySchedule(document, "availabilityInfo.virtualSchedule"),
                 inPersonSchedule = safeGetAvailabilitySchedule(document, "availabilityInfo.inPersonSchedule")
             )
-
-            // If needed, we could check document.get("scheduledAvailability") if the above returns default.
             
+            // ... (rest is same)
             val pricingInfo = safeGetPricingInfo(document, "pricingInfo")
 
             val contactPreferences = ContactPreferences(
-                preferredContactMethod = document.getString("contactPreferences.preferredContactMethod") ?: document.getString("preferredContactMethod") ?: "",
-                responseTime = document.getString("contactPreferences.responseTime") ?: document.getString("responseTime") ?: ""
+                preferredContactMethod = safeGetString(document, "contactPreferences.preferredContactMethod").ifEmpty { safeGetString(document, "preferredContactMethod") },
+                responseTime = safeGetString(document, "contactPreferences.responseTime").ifEmpty { safeGetString(document, "responseTime") }
             )
 
             val systemInfo = SystemInfo(
-                userRole = document.getString("systemInfo.userRole") ?: document.getString("userRole") ?: "advisor",
-                accessLevel = document.getString("systemInfo.accessLevel") ?: document.getString("accessLevel") ?: "basic",
+                userRole = safeGetString(document, "systemInfo.userRole").ifEmpty { safeGetString(document, "userRole") }.ifEmpty { "advisor" },
+                accessLevel = safeGetString(document, "systemInfo.accessLevel").ifEmpty { safeGetString(document, "accessLevel") }.ifEmpty { "basic" },
                 canGenerateReports = document.getBoolean("systemInfo.canGenerateReports") ?: document.getBoolean("canGenerateReports") ?: false,
                 canManageResources = document.getBoolean("systemInfo.canManageResources") ?: document.getBoolean("canManageResources") ?: false
             )
-
+            
+            // ... (performanceInfo, resources, timeInfo same)
             val performanceInfo = PerformanceInfo(
                 totalStudentsAdvised = document.getLong("performanceInfo.totalStudentsAdvised")?.toInt() ?: document.getLong("totalStudentsAdvised")?.toInt() ?: 0,
                 rating = document.getDouble("performanceInfo.rating") ?: document.getDouble("rating") ?: 0.0,
@@ -201,8 +328,8 @@ class AdvisorOnboardingActivity : AppCompatActivity() {
             )
 
             val resources = Resources(
-                linkedinProfile = document.getString("resources.linkedinProfile") ?: document.getString("linkedinProfile") ?: "",
-                website = document.getString("resources.website") ?: document.getString("website") ?: "",
+                linkedinProfile = safeGetString(document, "resources.linkedinProfile").ifEmpty { safeGetString(document, "linkedinProfile") },
+                website = safeGetString(document, "resources.website").ifEmpty { safeGetString(document, "website") },
                 documentUrls = safeGetStringMap(document, "resources.documentUrls").ifEmpty { safeGetStringMap(document, "documentUrls") }
             )
 
@@ -362,96 +489,7 @@ class AdvisorOnboardingActivity : AppCompatActivity() {
             }
     }
 
-    private fun setupClickListeners() {
-        binding.btnNext.setOnClickListener {
-            if (validateCurrentStep()) {
-                if (currentStep < totalSteps) {
-                    currentStep++
-                    preferencesHelper.setCurrentStep(currentStep)
-                    loadStepFragment(currentStep)
-                    updateUI()
-                } else {
-                    completeOnboarding()
-                }
-            }
-        }
 
-        binding.btnPrevious.setOnClickListener {
-            if (currentStep > 1) {
-                currentStep--
-                preferencesHelper.setCurrentStep(currentStep)
-                loadStepFragment(currentStep)
-                updateUI()
-            }
-        }
-    }
-
-    private fun loadStepFragment(step: Int) {
-        val fragment = when (step) {
-            1 -> PersonalDetailsFragment()
-            2 -> ProfessionalDetailsFragment()
-            3 -> AvailabilityFragment()
-            4 -> AvailabilitySlotsFragment()
-            5 -> PricingFragment()
-            6 -> ReviewFragment()
-            else -> PersonalDetailsFragment()
-        }
-
-        supportFragmentManager.beginTransaction()
-            .replace(R.id.fragment_container, fragment)
-            .commit()
-    }
-
-    private fun validateCurrentStep(): Boolean {
-        val currentFragment = supportFragmentManager.findFragmentById(R.id.fragment_container)
-        
-        return when (currentFragment) {
-            is PersonalDetailsFragment -> currentFragment.saveData()
-            is ProfessionalDetailsFragment -> currentFragment.saveData()
-            is AvailabilityFragment -> currentFragment.saveData()
-            is AvailabilitySlotsFragment -> currentFragment.saveData()
-            is PricingFragment -> currentFragment.saveData()
-            is ReviewFragment -> true 
-            else -> true
-        }
-    }
-
-    private fun updateUI() {
-        // Update Step Indicators
-        updateStepIndicator(binding.step1Indicator, 1)
-        updateStepIndicator(binding.step2Indicator, 2)
-        updateStepIndicator(binding.step3Indicator, 3)
-        updateStepIndicator(binding.step4Indicator, 4)
-        updateStepIndicator(binding.step5Indicator, 5)
-        updateStepIndicator(binding.step6Indicator, 6)
-        // Note: Assuming there is a step6Indicator in layout or we reuse one? 
-        // If layout doesn't have step6, we might need to add it or just support 6 steps logically.
-        // For now, I will not update step6Indicator as it doesn't exist in XML yet.
-
-        // Update Title
-        binding.stepTitle.text = when (currentStep) {
-            1 -> "Personal Details"
-            2 -> "Professional Details"
-            3 -> "Availability Configuration"
-            4 -> "Set Availability Slots"
-            5 -> "Set Advising Fees"
-            6 -> "Review & Submit"
-            else -> "Onboarding"
-        }
-
-        // Update Buttons
-        if (currentStep == 1) {
-            binding.btnPrevious.visibility = View.GONE
-        } else {
-            binding.btnPrevious.visibility = View.VISIBLE
-        }
-
-        if (currentStep == totalSteps) {
-            binding.btnNext.text = "Submit Profile"
-        } else {
-            binding.btnNext.text = "Next"
-        }
-    }
 
     private fun updateStepIndicator(view: android.widget.TextView, step: Int) {
         if (currentStep >= step) {
@@ -597,19 +635,39 @@ class AdvisorOnboardingActivity : AppCompatActivity() {
 
     private fun safeGetAvailabilitySchedule(document: DocumentSnapshot, field: String): AvailabilitySchedule {
         return try {
-            val map = document.get(field) as? Map<String, Any>
+            // Log what we found
+            val rawObj = document.get(field)
+            Log.d(TAG, "🔍 Parsing Schedule '$field'. Found type: ${rawObj?.javaClass?.simpleName}")
+
+            val map = rawObj as? Map<String, Any>
             if (map != null) {
+                // Safely cast generatedSlots
+                val slotsList = when (val rawSlots = map["generatedSlots"]) {
+                    is List<*> -> rawSlots.mapNotNull { it?.toString() }
+                    else -> emptyList()
+                }
+                
+                // Safely cast activeDays
+                val activeDaysList = when (val rawDays = map["activeDays"]) {
+                    is List<*> -> rawDays.mapNotNull { it?.toString() }
+                    else -> emptyList()
+                }
+                
+                Log.d(TAG, "   ✅ Days: $activeDaysList, Slots: ${slotsList.size}")
+
                 AvailabilitySchedule(
                     startTime = map["startTime"] as? String ?: "",
                     endTime = map["endTime"] as? String ?: "",
-                    activeDays = (map["activeDays"] as? List<*>)?.filterIsInstance<String>() ?: emptyList(),
+                    activeDays = activeDaysList,
                     duration = (map["duration"] as? Long)?.toInt() ?: 15,
-                    generatedSlots = (map["generatedSlots"] as? List<*>)?.filterIsInstance<String>() ?: emptyList()
+                    generatedSlots = slotsList
                 )
             } else {
+                Log.w(TAG, "   ⚠️ Map is null for $field")
                 AvailabilitySchedule()
             }
         } catch (e: Exception) {
+            Log.e(TAG, "❌ Error parsing schedule for $field: ${e.message}")
             AvailabilitySchedule()
         }
     }

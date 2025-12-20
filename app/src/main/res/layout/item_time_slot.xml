@@ -3,7 +3,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="horizontal"
-    android:background="@drawable/card_bg"
+    android:background="@drawable/double_bg"
     android:padding="12dp"
     android:layout_margin="4dp"
     android:gravity="center_vertical">
@@ -14,7 +14,7 @@
         android:layout_height="wrap_content"
         android:layout_weight="1"
         android:text="03:55 PM - 04:10 PM"
-        android:textColor="@android:color/white"
+        android:textColor="@color/green"
         android:textSize="14sp"/>
 
     <ImageView

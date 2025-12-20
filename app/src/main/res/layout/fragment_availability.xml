@@ -5,31 +5,17 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="#0D1117"
     tools:context=".OnboardingFragments.AvailabilityFragment">
 
-    <!-- Header -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="16dp">
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="My Availability"
-            android:textColor="@android:color/white"
-            android:textSize="20sp"
-            android:textStyle="bold" />
-    </LinearLayout>
 
     <!-- Tabs -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginHorizontal="16dp"
-        android:background="@drawable/tab_background"
+        android:background="@drawable/double_bg"
+        android:layout_marginTop="@dimen/_2sdp"
         android:orientation="horizontal"
         android:padding="4dp">
 
@@ -38,11 +24,11 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:background="@drawable/tab_selected_bg"
+            android:background="@drawable/eleveted_bg"
             android:gravity="center"
             android:paddingVertical="10dp"
             android:text="Scheduled Appointment"
-            android:textColor="#2E7D32"
+            android:textColor="@color/green"
             android:textStyle="bold" />
 
         <TextView
@@ -53,7 +39,7 @@
             android:gravity="center"
             android:paddingVertical="10dp"
             android:text="Instant Appointment"
-            android:textColor="@android:color/white"
+            android:textColor="@color/green"
             android:textStyle="bold" />
     </LinearLayout>
 
@@ -72,7 +58,7 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@drawable/card_bg"
+                android:background="@drawable/double_bg"
                 android:orientation="vertical"
                 android:padding="16dp">
 
@@ -85,7 +71,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Chat"
-                        android:textColor="@android:color/white"
+                        android:textColor="@color/green"
                         android:textSize="16sp" />
 
                     <Switch
@@ -105,7 +91,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Audio Call"
-                        android:textColor="@android:color/white"
+                        android:textColor="@color/green"
                         android:textSize="16sp" />
 
                     <Switch
@@ -125,7 +111,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Video Call"
-                        android:textColor="@android:color/white"
+                        android:textColor="@color/green"
                         android:textSize="16sp" />
 
                     <Switch
@@ -146,7 +132,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="In Person"
-                        android:textColor="@android:color/white"
+                        android:textColor="@color/green"
                         android:textSize="16sp" />
 
                     <Switch
@@ -167,7 +153,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Office Visit"
-                        android:textColor="@android:color/white"
+                        android:textColor="@color/green"
                         android:textSize="16sp" />
 
                     <Switch
@@ -199,7 +185,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Edit"
-                    android:textColor="#2196F3"
+                    android:textColor="@color/green"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -271,7 +257,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="32dp"
-                android:backgroundTint="#2196F3"
+                android:backgroundTint="@color/green"
                 android:paddingVertical="12dp"
                 android:text="Update Slots"
                 android:textColor="@android:color/white"

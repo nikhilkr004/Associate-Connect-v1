@@ -73,7 +73,7 @@ class AvailabilityFragment : Fragment() {
         
         if (isScheduled) {
             binding.tabScheduled.setBackgroundResource(R.drawable.tab_selected_bg)
-            binding.tabScheduled.setTextColor(Color.parseColor("#2E7D32")) // Green
+            binding.tabScheduled.setTextColor(Color.parseColor("#3D8D7A")) // Green
             binding.tabInstant.setBackgroundResource(0)
             binding.tabInstant.setTextColor(Color.WHITE)
             
@@ -85,7 +85,7 @@ class AvailabilityFragment : Fragment() {
             binding.layoutOfficeVisit.visibility = View.VISIBLE
         } else {
             binding.tabInstant.setBackgroundResource(R.drawable.tab_selected_bg)
-            binding.tabInstant.setTextColor(Color.parseColor("#2E7D32")) // Green
+            binding.tabInstant.setTextColor(Color.parseColor("#3D8D7A")) // Green
             binding.tabScheduled.setBackgroundResource(0)
             binding.tabScheduled.setTextColor(Color.WHITE)
             

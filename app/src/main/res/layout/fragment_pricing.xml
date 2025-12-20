@@ -1,26 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#0D1117"
     android:fillViewport="true">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="16dp">
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center_horizontal"
-            android:layout_marginBottom="24dp"
-            android:text="Set Advising Fees"
-            android:textColor="@android:color/white"
-            android:textSize="20sp"
-            android:textStyle="bold" />
+        android:padding="@dimen/_10sdp">
 
         <!-- Instant Meeting Section -->
         <TextView
@@ -28,14 +18,14 @@
             android:layout_height="wrap_content"
             android:layout_marginBottom="8dp"
             android:text="Instance Meeting Fees (Per Minute)"
-            android:textColor="#B0B0B0"
+            android:textColor="@color/green"
             android:textSize="14sp"
             android:textStyle="bold" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@drawable/card_bg"
+            android:background="@drawable/double_bg"
             android:orientation="vertical"
             android:padding="16dp">
 
@@ -100,14 +90,14 @@
             android:layout_marginTop="24dp"
             android:layout_marginBottom="8dp"
             android:text="Scheduled Appointment Fees (Per 30 min)"
-            android:textColor="#B0B0B0"
+            android:textColor="@color/green"
             android:textSize="14sp"
             android:textStyle="bold" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@drawable/card_bg"
+            android:background="@drawable/double_bg"
             android:orientation="vertical"
             android:padding="16dp">
 
@@ -184,16 +174,7 @@
 
         </LinearLayout>
 
-        <Button
-            android:id="@+id/btnSave"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="32dp"
-            android:backgroundTint="#2196F3"
-            android:paddingVertical="12dp"
-            android:text="Save &amp; Continue"
-            android:textColor="@android:color/white"
-            android:textStyle="bold" />
+
 
     </LinearLayout>
 </ScrollView>

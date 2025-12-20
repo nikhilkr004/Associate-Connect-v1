@@ -71,11 +71,7 @@ class PricingFragment : Fragment() {
     }
 
     private fun setupListeners() {
-        binding.btnSave.setOnClickListener {
-            if (validateAndSave()) {
-               Toast.makeText(context, "Pricing Saved", Toast.LENGTH_SHORT).show()
-            }
-        }
+        // Button listener removed as per UI refactoring
     }
 
     fun saveData(): Boolean {

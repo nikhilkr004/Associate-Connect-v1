@@ -18,7 +18,7 @@
     <!-- Chip Colors -->
     <color name="chip_selected">#E3F2FD</color>
     <color name="chip_unselected">#FFFFFF</color>
-    <color name="chip_stroke_selected">#2196F3</color>
+    <color name="chip_stroke_selected">#3D8D7A</color>
     <color name="chip_stroke_unselected">#BDBDBD</color>
 
     <!-- Text Colors -->
