@@ -1,4 +1,4 @@
-package com.example.associateconnect.Activitys
+package com.example.associateconnect.ui.activity
 
 import android.content.ContentValues.TAG
 import android.content.Intent

@@ -1,8 +1,9 @@
-package com.example.associateconnect.DataClass
+package com.example.associateconnect.data.model
 
 import android.os.Parcelable
 import com.example.associateconnect.R
 import com.google.firebase.Timestamp
+import com.google.firebase.firestore.PropertyName
 import kotlinx.parcelize.Parcelize
 
 @Parcelize
@@ -10,22 +11,30 @@ data class AdvisorBookingDataClass(
     var bookingId: String = "",
     val studentId: String = "",
     val advisorId: String = "",
-    val studentName: String = "",
+    
+    @PropertyName("userName")
+    var studentName: String = "",
+    
+    @PropertyName("userProfileImage")
+    var studentProfileImage: String = "",
+    
     val advisorName: String = "",
 
     // Booking Details
     val purpose: String = "",
     val preferredLanguage: String = "",
     val additionalNotes: String = "",
-    val urgencyLevel: String = "",
+    var urgencyLevel: String = "",
+    val bookingType: String = "AUDIO", // CHAT, AUDIO, VIDEO
 
-    // 🔥 FIX: Timestamp nullable with default value
-    val bookingTimestamp: Timestamp? = null,
+    // 🔥 UPDATED: Use Timestamp instead of Long
+    var bookingTimestamp: Timestamp? = null,
     val advisorResponseDeadline: Timestamp? = null,
     val advisorCalledAt: Timestamp? = null,
-
+    val sessionAmount: Double = 100.0,
+    
     // Status
-    val bookingStatus: String = "",
+    var bookingStatus: String = "",
     val paymentStatus: String = "",
 
     // Student Contact
@@ -37,26 +46,11 @@ data class AdvisorBookingDataClass(
     val callEndedAt: Timestamp? = null
 ) : Parcelable {
 
-    // 🔥 ADD: Empty constructor for Firestore
+    // Constructor for Firestore
     constructor() : this(
         bookingId = "",
         studentId = "",
-        advisorId = "",
-        studentName = "",
-        advisorName = "",
-        purpose = "",
-        preferredLanguage = "",
-        additionalNotes = "",
-        urgencyLevel = "",
-        bookingTimestamp = null,
-        advisorResponseDeadline = null,
-        advisorCalledAt = null,
-        bookingStatus = "",
-        paymentStatus = "",
-        studentPhone = "",
-        callDuration = 0,
-        callStartedAt = null,
-        callEndedAt = null
+        bookingTimestamp = null
     )
 
     fun isResponseExpired(): Boolean {
@@ -105,6 +99,10 @@ data class AdvisorBookingDataClass(
     fun getBookingTimestampAsLong(): Long {
         return bookingTimestamp?.toDate()?.time ?: System.currentTimeMillis()
     }
+    
+    fun getAdvisorResponseDeadlineAsLong(): Long {
+         return advisorResponseDeadline?.toDate()?.time ?: 0L
+    }
 
     // 🔥 ADD: Check if booking is recent (within 24 hours)
     fun isRecent(): Boolean {
@@ -113,18 +111,17 @@ data class AdvisorBookingDataClass(
         return bookingTime > twentyFourHoursAgo
     }
 
-    // 🔥 ADD: Get time ago string (e.g., "2 hours ago")
-    fun getTimeAgo(): String {
-        val bookingTime = getBookingTimestampAsLong()
-        val currentTime = System.currentTimeMillis()
-        val difference = currentTime - bookingTime
-
-        return when {
-            difference < 60000 -> "Just now" // Less than 1 minute
-            difference < 3600000 -> "${difference / 60000} min ago" // Less than 1 hour
-            difference < 86400000 -> "${difference / 3600000} hours ago" // Less than 1 day
-            difference < 604800000 -> "${difference / 86400000} days ago" // Less than 1 week
-            else -> getBookingDate() // More than 1 week
+    // 🔥 ADD: Get display text for status
+    fun getStatusDisplayText(): String {
+        return when (bookingStatus) {
+            "pending" -> "Pending Response"
+            "in_progress" -> "Call in Progress"
+            "completed" -> "Completed"
+            "expired" -> "Expired"
+            "cancelled" -> "Cancelled"
+            "rejected" -> "Rejected"
+            "accepted" -> "Accepted"
+            else -> bookingStatus
         }
     }
 
@@ -135,43 +132,11 @@ data class AdvisorBookingDataClass(
             "completed" -> R.color.green
             "expired" -> R.color.gray
             "cancelled" -> R.color.red
+            "rejected" -> R.color.red
+            "accepted" -> R.color.green
             else -> R.color.gray
         }
     }
+    
 
-    fun getUrgencyIcon(): Int {
-        return when (urgencyLevel) {
-            "High" -> R.drawable.double_bg
-            "Medium" -> R.drawable.double_bg
-            "Low" -> R.drawable.double_bg
-            else -> R.drawable.double_bg
-        }
-    }
-
-    // 🔥 ADD: Get status display text
-    fun getStatusDisplayText(): String {
-        return when (bookingStatus) {
-            "pending" -> "Pending Response"
-            "in_progress" -> "Call in Progress"
-            "completed" -> "Completed"
-            "expired" -> "Expired"
-            "cancelled" -> "Cancelled"
-            else -> bookingStatus
-        }
-    }
-
-    // 🔥 ADD: Check if call can be initiated
-    fun canInitiateCall(): Boolean {
-        return bookingStatus == "pending" && !isResponseExpired()
-    }
-
-    // 🔥 ADD: Get urgency color
-    fun getUrgencyColor(): Int {
-        return when (urgencyLevel) {
-            "High" -> R.color.red
-            "Medium" -> R.color.orange
-            "Low" -> R.color.green
-            else -> R.color.gray
-        }
-    }
 }

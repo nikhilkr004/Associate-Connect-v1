@@ -1,27 +1,30 @@
-package com.example.associateconnect.Adapters
+package com.example.associateconnect.ui.adapters
 
 import android.os.Handler
 import android.os.Looper
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
-import com.example.associateconnect.DataClass.AdvisorBookingDataClass
+import com.bumptech.glide.Glide
+import com.example.associateconnect.data.model.AdvisorBookingDataClass
 import com.example.associateconnect.R
 import com.example.associateconnect.databinding.ItemAdvisorBookingBinding
 
 class AdvisorBookingAdapter(
     private var bookings: List<AdvisorBookingDataClass>,
     private val onItemClick: (AdvisorBookingDataClass) -> Unit,
-
-    private val onCallClick: (AdvisorBookingDataClass) -> Unit
+    private val onCallClick: (AdvisorBookingDataClass) -> Unit,
+    private val onAcceptClick: (AdvisorBookingDataClass) -> Unit,
+    private val onRejectClick: (AdvisorBookingDataClass) -> Unit
 ) : RecyclerView.Adapter<AdvisorBookingAdapter.AdvisorBookingViewHolder>() {
 
     private val handler = Handler(Looper.getMainLooper())
     private var isUpdating = false
     private val pendingPositions = mutableSetOf<Int>()
 
-    // 🔥 Timer for updating remaining time every second
+    // Timer for updating remaining time every second
     private val updateRunnable = object : Runnable {
         override fun run() {
             if (pendingPositions.isNotEmpty()) {
@@ -96,48 +99,41 @@ class AdvisorBookingAdapter(
             binding.apply {
                 // Student Info
                 tvStudentName.text = booking.studentName
-                tvBookingTime.text = "Booked at ${booking.getFormattedBookingTime()}"
+                tvBookingTime.text = booking.getFormattedBookingTime()
                 tvBookingDate.text = booking.getBookingDate()
-
-                // Booking Details
                 tvPurpose.text = booking.purpose
-                tvLanguage.text = "Language: ${booking.preferredLanguage}"
-                tvUrgency.text = booking.urgencyLevel
+                tvBookingType.text = booking.bookingType 
+                
+                // Load Profile Image
+                if (booking.studentProfileImage.isNotEmpty()) {
+                    Glide.with(root.context)
+                        .load(booking.studentProfileImage)
+                        .placeholder(R.drawable.user)
+                        .error(R.drawable.user)
+                        .into(ivUserProfile)
+                } else {
+                    ivUserProfile.setImageResource(R.drawable.user)
+                } 
 
-                // Video call button
-                binding.btnCallStudent.setOnClickListener {
-                    onCallClick(booking)
-                }
-
-                // Item click for details
-                binding.root.setOnClickListener {
-                    onItemClick(booking)
-                }
-
-
-
-                // Status
-                tvStatus.text = booking.getStatusDisplayText()
-                tvStatus.setTextColor(ContextCompat.getColor(root.context, booking.getStatusColor()))
-
-                // 🔥 DYNAMIC REMAINING TIME UPDATE
+                // Status Logic
                 if (booking.bookingStatus == "pending") {
                     if (booking.isResponseExpired()) {
-                        // If expired, show expired message and hide call button
+                        layoutDateTime.visibility = View.VISIBLE
+                        btnAccept.visibility = View.GONE
+                        btnReject.visibility = View.GONE
+
+                        
                         tvRemainingTime.text = "Expired ❌"
                         tvRemainingTime.setTextColor(ContextCompat.getColor(root.context, R.color.red))
-                        tvRemainingTime.visibility = android.view.View.VISIBLE
-                        btnCallStudent.visibility = android.view.View.GONE
-
-                        // Update status visually
-                        tvStatus.text = "Expired"
-                        tvStatus.setTextColor(ContextCompat.getColor(root.context, R.color.red))
+                        tvRemainingTime.visibility = View.VISIBLE
                     } else {
+                        btnAccept.visibility = View.VISIBLE
+                        btnReject.visibility = View.VISIBLE
+                        
                         // Update remaining time dynamically
                         val remainingTime = booking.getRemainingTimeFormatted()
                         tvRemainingTime.text = "Respond in: $remainingTime"
-                        tvRemainingTime.visibility = android.view.View.VISIBLE
-                        btnCallStudent.visibility = android.view.View.VISIBLE
+                        tvRemainingTime.visibility = View.VISIBLE
 
                         // Change color based on remaining time
                         val deadline = booking.advisorResponseDeadline?.toDate()?.time ?: 0L
@@ -155,46 +151,25 @@ class AdvisorBookingAdapter(
                             pendingPositions.add(position)
                         }
                     }
+                } else if (booking.bookingStatus == "accepted" || booking.bookingStatus == "confirmed") {
+                     btnAccept.visibility = View.GONE
+                     btnReject.visibility = View.GONE
+                     tvRemainingTime.visibility = View.GONE
                 } else {
-                    tvRemainingTime.visibility = android.view.View.GONE
-                    btnCallStudent.visibility = android.view.View.GONE
+                     btnAccept.visibility = View.GONE
+                     btnReject.visibility = View.GONE
+                     
+                     // Show status text for other states (Rejected, Cancelled, Completed, Expired)
+                     tvRemainingTime.text = booking.getStatusDisplayText()
+                     tvRemainingTime.setTextColor(ContextCompat.getColor(root.context, booking.getStatusColor()))
+                     tvRemainingTime.visibility = View.VISIBLE
                 }
 
-
-                binding.btnCallStudent.setOnClickListener {
-
-                }
-
-
-
-                // Notes
-                if (booking.additionalNotes.isNotEmpty()) {
-                    tvNotes.text = "Notes: ${booking.additionalNotes}"
-                    tvNotes.visibility = android.view.View.VISIBLE
-                } else {
-                    tvNotes.visibility = android.view.View.GONE
-                }
-
-                // Set urgency icon
-                ivUrgency.setImageResource(booking.getUrgencyIcon())
-
-                // 🔥 Update urgency text color
-                tvUrgency.setTextColor(ContextCompat.getColor(root.context, booking.getUrgencyColor()))
-
-                // Click Listeners
+                // Clicks
+                btnAccept.setOnClickListener { onAcceptClick(booking) }
+                btnReject.setOnClickListener { onRejectClick(booking) }
+//                binding.btnCallStudent.setOnClickListener { onCallClick(booking) }
                 root.setOnClickListener { onItemClick(booking) }
-                btnCallStudent.setOnClickListener {
-                    if (booking.canInitiateCall()) {
-                        onCallClick(booking)
-                    } else {
-                        // Show message if call cannot be initiated
-                        android.widget.Toast.makeText(
-                            root.context,
-                            "Cannot call - booking expired",
-                            android.widget.Toast.LENGTH_SHORT
-                        ).show()
-                    }
-                }
             }
         }
     }
@@ -214,7 +189,7 @@ class AdvisorBookingAdapter(
 
     override fun getItemCount(): Int = bookings.size
 
-    // 🔥 Clean up resources
+    // Clean up resources
     fun cleanup() {
         stopTimer()
         handler.removeCallbacksAndMessages(null)

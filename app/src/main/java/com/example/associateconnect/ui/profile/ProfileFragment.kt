@@ -1,4 +1,4 @@
-package com.example.associateconnect.Fragments
+package com.example.associateconnect.ui.profile
 
 import android.app.Activity
 import android.content.Intent
@@ -11,24 +11,21 @@ import android.view.ViewGroup
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.ViewModelProvider
 import com.bumptech.glide.Glide
-import com.example.associateconnect.DataClass.AdvisorDataClass
+import com.example.associateconnect.data.model.AdvisorDataClass
 import com.example.associateconnect.R
 import com.example.associateconnect.databinding.FragmentProfileBinding
+import com.example.associateconnect.utils.Resource
 import com.google.android.material.chip.Chip
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.storage.FirebaseStorage
 import java.util.UUID
 
 class ProfileFragment : Fragment() {
 
     private var _binding: FragmentProfileBinding? = null
     private val binding get() = _binding!!
-    private val db = FirebaseFirestore.getInstance()
-    private val auth = FirebaseAuth.getInstance()
-    private val storage = FirebaseStorage.getInstance()
-
+    
+    private lateinit var viewModel: ProfileViewModel
     private var currentAdvisor: AdvisorDataClass? = null
 
     private val pickImageLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -36,7 +33,7 @@ class ProfileFragment : Fragment() {
             val data: Intent? = result.data
             val imageUri: Uri? = data?.data
             if (imageUri != null) {
-                uploadImageToFirebase(imageUri)
+                viewModel.uploadProfileImage(imageUri)
             }
         }
     }
@@ -52,8 +49,12 @@ class ProfileFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         
+        // Initialize ViewModel with Factory to pass Application context
+        val factory = ProfileViewModelFactory(requireActivity().application)
+        viewModel = ViewModelProvider(this, factory)[ProfileViewModel::class.java]
+
         setupClickListeners()
-        loadAdvisorData()
+        observeViewModel()
     }
 
     private fun setupClickListeners() {
@@ -71,22 +72,21 @@ class ProfileFragment : Fragment() {
         }
     }
 
-    private fun loadAdvisorData() {
-        val userId = auth.currentUser?.uid ?: return
-
-        db.collection("advisors").document(userId).get()
-            .addOnSuccessListener { document ->
-                if (document != null && document.exists()) {
-                    currentAdvisor = document.toObject(AdvisorDataClass::class.java)
-                    currentAdvisor?.let { updateUI(it) }
-                } else {
-                    Toast.makeText(requireContext(), "Advisor profile not found", Toast.LENGTH_SHORT).show()
+    private fun observeViewModel() {
+        viewModel.advisorData.observe(viewLifecycleOwner) { resource ->
+            when (resource) {
+                is Resource.Loading -> {
+                     // Optionally show loading indicator
+                }
+                is Resource.Success -> {
+                    currentAdvisor = resource.data
+                    resource.data?.let { updateUI(it) }
+                }
+                is Resource.Error -> {
+//                    Toast.makeText(requireContext(), resource.message, Toast.LENGTH_SHORT).show()
                 }
             }
-            .addOnFailureListener { e ->
-                Log.e("ProfileFragment", "Error loading profile", e)
-                Toast.makeText(requireContext(), "Failed to load profile", Toast.LENGTH_SHORT).show()
-            }
+        }
     }
 
     private fun updateUI(advisor: AdvisorDataClass) {
@@ -197,45 +197,6 @@ class ProfileFragment : Fragment() {
         intent.type = "image/*"
         intent.action = Intent.ACTION_GET_CONTENT
         pickImageLauncher.launch(Intent.createChooser(intent, "Select Profile Image"))
-    }
-
-    private fun uploadImageToFirebase(imageUri: Uri) {
-        val userId = auth.currentUser?.uid ?: return
-        val fileName = "profile_images/${userId}_${UUID.randomUUID()}.jpg"
-        val ref = storage.reference.child(fileName)
-
-        Toast.makeText(requireContext(), "Uploading image...", Toast.LENGTH_SHORT).show()
-
-        ref.putFile(imageUri)
-            .addOnSuccessListener {
-                ref.downloadUrl.addOnSuccessListener { uri ->
-                    updateProfileImageUrl(uri.toString())
-                }
-            }
-            .addOnFailureListener { e ->
-                Toast.makeText(requireContext(), "Upload failed: ${e.message}", Toast.LENGTH_SHORT).show()
-            }
-    }
-
-    private fun updateProfileImageUrl(url: String) {
-        val userId = auth.currentUser?.uid ?: return
-        
-        // Update both nested path and root path for compatibility if needed
-        val updates = mapOf(
-            "basicInfo.profileImage" to url,
-            "profileimage" to url // Keep root sync for safety
-        )
-
-        db.collection("advisors").document(userId)
-            .update(updates)
-            .addOnSuccessListener {
-                Toast.makeText(requireContext(), "Profile image updated", Toast.LENGTH_SHORT).show()
-                // Reload data to refresh UI
-                loadAdvisorData()
-            }
-            .addOnFailureListener {
-                Toast.makeText(requireContext(), "Failed to update database", Toast.LENGTH_SHORT).show()
-            }
     }
 
     private fun shareProfile() {

@@ -1,4 +1,4 @@
-package com.example.associateconnect.Repository
+package com.example.associateconnect.data.repository
 
 import android.content.Context
 import android.graphics.Bitmap
@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import android.util.Log
 import com.google.firebase.storage.FirebaseStorage
+import kotlinx.coroutines.tasks.await
 import java.io.ByteArrayOutputStream
 import java.util.UUID
 
@@ -56,7 +57,7 @@ class StorageRepository(private val context: Context) {
         }
     }
 
-    private fun getFileName(uri: Uri): String {
+    fun getFileName(uri: Uri): String {
         return try {
             var result: String? = null
             if (uri.scheme == "content") {
@@ -82,6 +83,19 @@ class StorageRepository(private val context: Context) {
             result ?: "document"
         } catch (e: Exception) {
             "document"
+        }
+    }
+
+    suspend fun uploadAdvisorDocument(userId: String, uri: Uri, docType: String): com.example.associateconnect.utils.Resource<String> {
+        return try {
+            val fileName = "${docType}_${System.currentTimeMillis()}.pdf"
+            val ref = storageRef.child("advisors/$userId/documents/$fileName")
+            
+            ref.putFile(uri).await()
+            val downloadUrl = ref.downloadUrl.await()
+            com.example.associateconnect.utils.Resource.Success(downloadUrl.toString())
+        } catch (e: Exception) {
+            com.example.associateconnect.utils.Resource.Error(e.message ?: "Upload failed")
         }
     }
 }

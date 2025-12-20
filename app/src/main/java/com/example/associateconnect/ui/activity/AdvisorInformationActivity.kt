@@ -1,4 +1,4 @@
-package com.example.associateconnect.Activitys
+package com.example.associateconnect.ui.activity
 
 import android.Manifest
 import android.content.Intent
@@ -19,7 +19,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.example.associateconnect.Adapters.CertificateAdapter
+import com.example.associateconnect.ui.adapters.CertificateAdapter
 import com.example.associateconnect.DialogUtils
 import com.example.associateconnect.MainActivity
 import com.example.associateconnect.R

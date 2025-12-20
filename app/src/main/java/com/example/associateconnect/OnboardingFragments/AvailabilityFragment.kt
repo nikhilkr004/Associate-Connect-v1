@@ -7,44 +7,35 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
-import androidx.core.content.ContextCompat
-import com.example.associateconnect.DataClass.AdvisorDataClass
-
-import com.example.associateconnect.DataClass.InstantAvailabilityConfig
-import com.example.associateconnect.DataClass.ScheduledAvailabilityConfig
-import com.example.associateconnect.PreferencesHelper.PreferencesHelper
+import androidx.lifecycle.ViewModelProvider
+import com.example.associateconnect.data.model.AdvisorDataClass
+import com.example.associateconnect.data.model.AvailabilityInfo
+import com.example.associateconnect.data.model.InstantAvailabilityConfig
+import com.example.associateconnect.data.model.ScheduledAvailabilityConfig
 import com.example.associateconnect.R
 import com.example.associateconnect.databinding.FragmentAvailabilityBinding
-
+import com.example.associateconnect.ui.activity.onboarding.OnboardingViewModel
 
 class AvailabilityFragment : Fragment() {
 
-
     private lateinit var binding: FragmentAvailabilityBinding
+    private lateinit var viewModel: OnboardingViewModel
 
-    private lateinit var preferencesHelper: PreferencesHelper
     private var scheduledConfig = ScheduledAvailabilityConfig()
     private var instantConfig = InstantAvailabilityConfig()
     private var isScheduledTabActive = true // Default to Scheduled
     private val selectedDays = mutableListOf<String>()
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-    }
-
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
         savedInstanceState: Bundle?
-    ): View? {
-        // Inflate the layout for this fragment
-       binding= FragmentAvailabilityBinding.inflate(layoutInflater,container,false)
-
-
-        preferencesHelper = PreferencesHelper(requireContext())
+    ): View {
+        binding = FragmentAvailabilityBinding.inflate(inflater, container, false)
+        viewModel = ViewModelProvider(requireActivity())[OnboardingViewModel::class.java]
         
         setupTabs()
         setupDaySelection()
-        preFillData()
+        observeViewModel()
         
         binding.btnUpdateSlots.setOnClickListener { 
             saveData()
@@ -131,7 +122,6 @@ class AvailabilityFragment : Fragment() {
         }
     }
 
-
     private fun setupDaySelection() {
         val dayViews = mapOf(
             binding.dayMon to "Monday",
@@ -168,68 +158,70 @@ class AvailabilityFragment : Fragment() {
         view.setTextColor(if (isSelected) Color.WHITE else Color.GRAY)
     }
 
-    private fun preFillData() {
-        val existingData = preferencesHelper.getAdvisorData()
-        existingData?.let { data ->
-            // Load both configs from data
-            scheduledConfig = data.availabilityInfo.scheduledAvailability
-            instantConfig = data.availabilityInfo.instantAvailability
-            
-            // Initial load - defaults to Scheduled Tab
-            updateUiFromScheduledConfig(scheduledConfig)
-            // Show all options for Scheduled initially
-            binding.layoutInPerson.visibility = View.VISIBLE
-            binding.layoutOfficeVisit.visibility = View.VISIBLE
+    private fun observeViewModel() {
+        viewModel.advisorData.observe(viewLifecycleOwner) { resource ->
+            resource.data?.let { data ->
+                // Load configs
+                scheduledConfig = data.availabilityInfo.scheduledAvailability
+                instantConfig = data.availabilityInfo.instantAvailability
+                
+                // Update UI based on current tab
+                if (isScheduledTabActive) {
+                    updateUiFromScheduledConfig(scheduledConfig)
+                } else {
+                    updateUiFromInstantConfig(instantConfig)
+                }
 
-            // Pre-select days
-            selectedDays.clear()
-            selectedDays.addAll(data.availabilityInfo.workingDays)
-            
-            val dayViews = mapOf(
-                binding.dayMon to "Monday",
-                binding.dayTue to "Tuesday",
-                binding.dayWed to "Wednesday",
-                binding.dayThu to "Thursday",
-                binding.dayFri to "Friday",
-                binding.daySat to "Saturday",
-                binding.daySun to "Sunday"
-            )
-            
-            dayViews.forEach { (view, day) ->
-               setDayState(view, selectedDays.contains(day))
+                // Pre-select days
+                selectedDays.clear()
+                selectedDays.addAll(data.availabilityInfo.workingDays)
+                
+                val dayViews = mapOf(
+                    binding.dayMon to "Monday",
+                    binding.dayTue to "Tuesday",
+                    binding.dayWed to "Wednesday",
+                    binding.dayThu to "Thursday",
+                    binding.dayFri to "Friday",
+                    binding.daySat to "Saturday",
+                    binding.daySun to "Sunday"
+                )
+                
+                dayViews.forEach { (view, day) ->
+                   setDayState(view, selectedDays.contains(day))
+                }
+                
+                // Fields
+                if (binding.etStartTime.text.isNullOrEmpty()) binding.etStartTime.setText(data.availabilityInfo.workingHoursStart)
+                if (binding.etEndTime.text.isNullOrEmpty()) binding.etEndTime.setText(data.availabilityInfo.workingHoursEnd)
+                
+                if (data.availabilityInfo.appointmentDuration > 0)
+                    binding.etAppointmentDuration.setText(data.availabilityInfo.appointmentDuration.toString())
+                    
+                if (data.availabilityInfo.maxDailyAppointments > 0)
+                    binding.etMaxAppointments.setText(data.availabilityInfo.maxDailyAppointments.toString())
             }
-            
-            // These are hidden but we still populate them if needed or to preserve state
-            binding.etStartTime.setText(data.availabilityInfo.workingHoursStart)
-            binding.etEndTime.setText(data.availabilityInfo.workingHoursEnd)
-            binding.etAppointmentDuration.setText(data.availabilityInfo.appointmentDuration.toString())
-            binding.etMaxAppointments.setText(data.availabilityInfo.maxDailyAppointments.toString())
         }
     }
 
     fun saveData(): Boolean {
-        // Save current UI state to the active config before persisting everything
+        // Save current UI state to the active config
         saveCurrentTabStateToLocalVar()
+        
+        // Construct new AvailabilityInfo
+        val currentData = viewModel.advisorData.value?.data ?: AdvisorDataClass()
+        val currentAvail = currentData.availabilityInfo
 
-        val existingData = preferencesHelper.getAdvisorData() ?: AdvisorDataClass()
-
-        val updatedData = existingData.copy(
-            availabilityInfo = existingData.availabilityInfo.copy(
-                workingDays = selectedDays,
-                
-                // Save both instances
-                scheduledAvailability = scheduledConfig,
-                instantAvailability = instantConfig,
-                
-                // Preserve hidden fields if valid, else keep existing
-                workingHoursStart = binding.etStartTime.text.toString().trim().ifEmpty { existingData.availabilityInfo.workingHoursStart },
-                workingHoursEnd = binding.etEndTime.text.toString().trim().ifEmpty { existingData.availabilityInfo.workingHoursEnd },
-                appointmentDuration = binding.etAppointmentDuration.text.toString().toIntOrNull() ?: existingData.availabilityInfo.appointmentDuration,
-                maxDailyAppointments = binding.etMaxAppointments.text.toString().toIntOrNull() ?: existingData.availabilityInfo.maxDailyAppointments
-            )
+        val updatedAvail = currentAvail.copy(
+            workingDays = selectedDays,
+            scheduledAvailability = scheduledConfig,
+            instantAvailability = instantConfig,
+            workingHoursStart = binding.etStartTime.text.toString().trim(),
+            workingHoursEnd = binding.etEndTime.text.toString().trim(),
+            appointmentDuration = binding.etAppointmentDuration.text.toString().toIntOrNull() ?: currentAvail.appointmentDuration,
+            maxDailyAppointments = binding.etMaxAppointments.text.toString().toIntOrNull() ?: currentAvail.maxDailyAppointments
         )
 
-        preferencesHelper.saveAdvisorData(updatedData)
+        viewModel.updateAvailabilityInfo(updatedAvail)
         return true
     }
 }

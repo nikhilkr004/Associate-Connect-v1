@@ -1,4 +1,4 @@
-package com.example.associateconnect.DataClass
+package com.example.associateconnect.data.model
 
 import com.google.firebase.Timestamp
 

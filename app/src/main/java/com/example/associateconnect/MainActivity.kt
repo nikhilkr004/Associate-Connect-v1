@@ -12,8 +12,8 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.Fragment
-import com.example.associateconnect.Fragments.HomeFragment
-import com.example.associateconnect.Fragments.ProfileFragment
+import com.example.associateconnect.ui.home.HomeFragment
+import com.example.associateconnect.ui.profile.ProfileFragment
 import com.example.associateconnect.Notification.FCMTokenManager
 import com.example.associateconnect.databinding.ActivityMainBinding
 import com.qamar.curvedbottomnaviagtion.CurvedBottomNavigation

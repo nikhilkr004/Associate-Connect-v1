@@ -1,4 +1,4 @@
-package com.example.associateconnect.Adapters
+package com.example.associateconnect.ui.adapters
 
 import android.net.Uri
 import android.view.LayoutInflater

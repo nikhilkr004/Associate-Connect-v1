@@ -1,4 +1,4 @@
-package com.example.associateconnect.Adapters
+package com.example.associateconnect.ui.adapters
 
 import android.content.Context
 import android.content.Intent
@@ -11,7 +11,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
-import com.example.associateconnect.DataClass.ChatMessage
+import com.example.associateconnect.data.model.ChatMessage
 import com.example.associateconnect.R
 import java.text.SimpleDateFormat
 import java.util.Locale

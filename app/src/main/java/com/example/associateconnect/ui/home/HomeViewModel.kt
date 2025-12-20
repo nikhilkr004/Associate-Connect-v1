@@ -1,0 +1,161 @@
+package com.example.associateconnect.ui.home
+
+import androidx.lifecycle.LiveData
+import androidx.lifecycle.MutableLiveData
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import com.example.associateconnect.data.model.AdvisorBookingDataClass
+import com.example.associateconnect.data.model.AdvisorStatusDataClass
+import com.example.associateconnect.data.repository.AdvisorRepository
+import com.example.associateconnect.data.repository.BookingRepository
+import com.example.associateconnect.utils.Resource
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
+import java.io.Serializable
+
+data class CallInfo(
+    val id: String,
+    val channelName: String,
+    val callerId: String,
+    val receiverId: String,
+    val advisorName: String,
+    val bookingId: String
+) : Serializable
+
+class HomeViewModel(
+    private val advisorRepository: AdvisorRepository,
+    private val bookingRepository: BookingRepository
+) : ViewModel() {
+
+    private val _advisorStatus = MutableLiveData<Resource<AdvisorStatusDataClass>>()
+    val advisorStatus: LiveData<Resource<AdvisorStatusDataClass>> = _advisorStatus
+
+    private val _bookings = MutableLiveData<Resource<List<AdvisorBookingDataClass>>>()
+    val bookings: LiveData<Resource<List<AdvisorBookingDataClass>>> = _bookings
+
+    private val _bookingStats = MutableLiveData<Pair<Int, Int>>() // Total, Pending
+    val bookingStats: LiveData<Pair<Int, Int>> = _bookingStats
+    
+    private val _navigateToCall = MutableLiveData<CallInfo?>()
+    val navigateToCall: LiveData<CallInfo?> = _navigateToCall
+
+    fun monitorStatus(advisorId: String) {
+        viewModelScope.launch {
+            _advisorStatus.value = Resource.Loading()
+            advisorRepository.getAdvisorStatusFlow(advisorId).collectLatest { status ->
+                if (status != null) {
+                    _advisorStatus.value = Resource.Success(status)
+                } else {
+                    _advisorStatus.value = Resource.Error("Status not found")
+                }
+            }
+        }
+    }
+
+    fun monitorBookings(advisorId: String) {
+        viewModelScope.launch {
+            _bookings.value = Resource.Loading()
+            bookingRepository.getBookingsFlow(advisorId).collectLatest { bookingList ->
+                _bookings.value = Resource.Success(bookingList)
+                updateStats(bookingList)
+            }
+        }
+    }
+
+    private fun updateStats(bookings: List<AdvisorBookingDataClass>) {
+        val total = bookings.size
+        val pending = bookings.count { it.bookingStatus == "pending" }
+        _bookingStats.value = Pair(total, pending)
+    }
+
+    fun goOnline(advisorId: String, status: String, message: String) {
+        viewModelScope.launch {
+            try {
+                // First get current or create default
+                var currentStatus = advisorRepository.getAdvisorStatus(advisorId)
+                if (currentStatus == null) {
+                    currentStatus = AdvisorStatusDataClass.createDefault(advisorId)
+                }
+                
+                currentStatus?.startSession(status, message)
+                if (currentStatus != null) {
+                    advisorRepository.saveStatus(advisorId, currentStatus)
+                    advisorRepository.updateMainAdvisorStatus(advisorId, true, status)
+                }
+            } catch (e: Exception) {
+                _advisorStatus.value = Resource.Error(e.message)
+            }
+        }
+    }
+
+    fun goOffline(advisorId: String) {
+        viewModelScope.launch {
+            try {
+                val currentStatus = advisorRepository.getAdvisorStatus(advisorId)
+                currentStatus?.endSession()
+                if (currentStatus != null) {
+                    advisorRepository.saveStatus(advisorId, currentStatus)
+                    advisorRepository.updateMainAdvisorStatus(advisorId, false, "offline")
+                }
+            } catch (e: Exception) {
+               _advisorStatus.value = Resource.Error(e.message)
+            }
+        }
+    }
+    
+    fun initiateCall(booking: AdvisorBookingDataClass, currentAdvisorId: String, advisorName: String) {
+        viewModelScope.launch {
+            val callId = java.util.UUID.randomUUID().toString()
+            val channelName = "call_$callId"
+            
+             val callData = mapOf(
+                "id" to callId,
+                "callerId" to currentAdvisorId,
+                "receiverId" to booking.studentId,
+                "advisorName" to advisorName,
+                "channelName" to channelName,
+                "status" to "initiated",
+                "timestamp" to com.google.firebase.firestore.FieldValue.serverTimestamp(),
+                "type" to "call_offer",
+                "notificationType" to "video_call",
+                "priority" to "high",
+                "callType" to "video"
+            )
+            
+            bookingRepository.initiateCall(callId, callData)
+            bookingRepository.markBookingAsInProgress(booking.bookingId)
+            
+            _navigateToCall.value = CallInfo(callId, channelName, currentAdvisorId, booking.studentId, advisorName, booking.bookingId)
+        }
+    }
+    
+    fun onCallNavigationHandled() {
+        _navigateToCall.value = null
+    }
+
+    fun acceptBooking(booking: AdvisorBookingDataClass) {
+        viewModelScope.launch {
+            bookingRepository.updateBookingStatus(booking.bookingId, "accepted")
+        }
+    }
+
+    fun rejectBooking(booking: AdvisorBookingDataClass) {
+         viewModelScope.launch {
+            bookingRepository.updateBookingStatus(booking.bookingId, "rejected")
+        }
+    }
+}
+
+class HomeViewModelFactory(
+    private val advisorRepository: AdvisorRepository,
+    private val bookingRepository: BookingRepository
+) : ViewModelProvider.Factory {
+    override fun <T : ViewModel> create(modelClass: Class<T>): T {
+        if (modelClass.isAssignableFrom(HomeViewModel::class.java)) {
+            @Suppress("UNCHECKED_CAST")
+            return HomeViewModel(advisorRepository, bookingRepository) as T
+        }
+        throw IllegalArgumentException("Unknown ViewModel class")
+    }
+}

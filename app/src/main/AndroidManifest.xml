@@ -39,7 +39,7 @@
         tools:targetApi="31">
         
         <activity
-            android:name=".Activitys.AdvisorVideoCallActivity"
+            android:name=".ui.activity.AdvisorVideoCallActivity"
             android:screenOrientation="portrait"
             android:theme="@style/Theme.AppCompat.NoActionBar"
             android:exported="false"
@@ -47,23 +47,28 @@
             android:hardwareAccelerated="true"  />
         
         <activity
-            android:name=".Activitys.AdvisorOnboardingActivity"
+            android:name=".ui.activity.AdvisorOnboardingActivity"
             android:exported="false" />
         
         <activity
-            android:name=".Activitys.AdvisorInformationActivity"
+            android:name=".ui.activity.AdvisorInformationActivity"
             android:exported="false" />
         
         <activity
-            android:name=".Activitys.OTPActivity"
+            android:name=".ui.activity.OTPActivity"
             android:exported="false" />
         
         <activity
-            android:name=".Activitys.PhoneNumberActivity"
+            android:name=".ui.activity.PhoneNumberActivity"
             android:exported="false" />
         
         <activity
-            android:name=".Activitys.SplashScreenActivity"
+            android:name=".ui.activity.BookingSummaryActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"/>
+        
+        <activity
+            android:name=".ui.activity.SplashScreenActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

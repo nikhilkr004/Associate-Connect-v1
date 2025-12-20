@@ -10,13 +10,14 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.example.associateconnect.DataClass.AdvisorDataClass
-import com.example.associateconnect.DataClass.AvailabilitySchedule
-import com.example.associateconnect.PreferencesHelper.PreferencesHelper
+import com.example.associateconnect.data.model.AdvisorDataClass
+import com.example.associateconnect.data.model.AvailabilitySchedule
 import com.example.associateconnect.R
 import com.example.associateconnect.databinding.FragmentAvailabilitySlotsBinding
+import com.example.associateconnect.ui.activity.onboarding.OnboardingViewModel
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
@@ -24,7 +25,7 @@ import java.util.Locale
 class AvailabilitySlotsFragment : Fragment() {
 
     private lateinit var binding: FragmentAvailabilitySlotsBinding
-    private lateinit var preferencesHelper: PreferencesHelper
+    private lateinit var viewModel: OnboardingViewModel
     
     // State
     private var isVirtualTabActive = true
@@ -46,10 +47,10 @@ class AvailabilitySlotsFragment : Fragment() {
         savedInstanceState: Bundle?
     ): View {
         binding = FragmentAvailabilitySlotsBinding.inflate(inflater, container, false)
-        preferencesHelper = PreferencesHelper(requireContext())
+        viewModel = ViewModelProvider(requireActivity())[OnboardingViewModel::class.java]
         
         setupUI()
-        loadData()
+        observeViewModel()
         
         return binding.root
     }
@@ -90,8 +91,6 @@ class AvailabilitySlotsFragment : Fragment() {
         binding.rvSlots.layoutManager = GridLayoutManager(requireContext(), 2)
         binding.rvSlots.adapter = slotsAdapter
 
-
-
         // Change/Add Slots
         binding.btnChangeSlots.setOnClickListener {
             addNewSlot()
@@ -120,7 +119,6 @@ class AvailabilitySlotsFragment : Fragment() {
             val boundEnd = sdf.parse(endTimeStr)
             
             // Adjust dates for comparison (ignore actual date component, focus on time)
-            // Ideally we normalize everything to the same epoch date
             val normalizedStart = normalizeTime(startTimeVal, sdf)
             val normalizedEnd = normalizeTime(endTimeVal, sdf)
             val normalizedBoundStart = normalizeTime(boundStart, sdf)
@@ -159,35 +157,74 @@ class AvailabilitySlotsFragment : Fragment() {
 
     private fun normalizeTime(date: java.util.Date?, sdf: SimpleDateFormat): Long {
         if (date == null) return 0L
-        // Format to string time only, then parse back to get date object on epoch 1970-01-01
-        // This effectively strips different calendar dates if any
         val timeStr = sdf.format(date)
         return sdf.parse(timeStr)?.time ?: 0L
     }
     
-    private fun loadData() {
-        val data = preferencesHelper.getAdvisorData()
-        if (data != null) {
-            virtualSchedule = data.availabilityInfo.virtualSchedule
-            inPersonSchedule = data.availabilityInfo.inPersonSchedule
-            
-            // Set defaults if empty
-            if (virtualSchedule.startTime.isEmpty()) virtualSchedule = virtualSchedule.copy(startTime = "09:00 AM", endTime = "05:00 PM", duration = 15)
-            if (inPersonSchedule.startTime.isEmpty()) inPersonSchedule = inPersonSchedule.copy(startTime = "09:00 AM", endTime = "05:00 PM", duration = 15)
+    private fun observeViewModel() {
+        viewModel.advisorData.observe(viewLifecycleOwner) { resource ->
+            resource.data?.let { data ->
+                virtualSchedule = data.availabilityInfo.virtualSchedule
+                inPersonSchedule = data.availabilityInfo.inPersonSchedule
+                
+                // Set defaults if empty
+                if (virtualSchedule.startTime.isEmpty()) virtualSchedule = virtualSchedule.copy(startTime = "09:00 AM", endTime = "05:00 PM", duration = 15)
+                if (inPersonSchedule.startTime.isEmpty()) inPersonSchedule = inPersonSchedule.copy(startTime = "09:00 AM", endTime = "05:00 PM", duration = 15)
+                
+                // If initializing (e.g. first observe), load tab. 
+                // But avoid resetting user work if observing updates during editing.
+                // We will refresh UI only if view was just created, but we don't track that easily inside observe.
+                // However, since ViewModel is the source of truth, we should reflect it.
+                // But `generatedSlots` is local state until save.
+                // We'll trust that ViewModel updates came from loading or external saves.
+                
+                // Load UI for current Active Tab
+                val config = if (isVirtualTabActive) virtualSchedule else inPersonSchedule
+                
+                // Only update if current in-memory differs significantly or on first load?
+                // For simplicity, we sync on load. If user clicks "Save" then "Observe" happens, it's fine.
+                // If first load:
+                if (generatedSlots.isEmpty() && config.generatedSlots.isNotEmpty()) {
+                    // Populate from empty
+                     updateUIFromConfig(config)
+                }
+                
+                // Actually, ensure styles are correct (tab color etc)
+                updateTabStyle(isVirtualTabActive)
+            }
+        }
+    }
+    
+    // Helper to refresh UI from the current selected config
+    private fun updateUIFromConfig(config: AvailabilitySchedule) {
+        startTimeStr = config.startTime.ifEmpty { "09:00 AM" }
+        endTimeStr = config.endTime.ifEmpty { "05:00 PM" }
+        currentDuration = if (config.duration > 0) config.duration else 15
+        
+        selectedDays.clear()
+        selectedDays.addAll(config.activeDays)
+        
+        generatedSlots.clear()
+        if (config.generatedSlots.isNotEmpty()) {
+            generatedSlots.addAll(config.generatedSlots)
         } else {
-             // Init defaults
-             virtualSchedule = AvailabilitySchedule(startTime = "09:00 AM", endTime = "05:00 PM", duration = 15)
-             inPersonSchedule = AvailabilitySchedule(startTime = "09:00 AM", endTime = "05:00 PM", duration = 15)
+            generateSlots()
         }
         
-        switchTab(true) // Load Virtual first
+        binding.tvStartTime.text = startTimeStr
+        binding.tvEndTime.text = endTimeStr
+        setDurationUI(currentDuration)
+        updateDaysUI()
+        slotsAdapter.notifyDataSetChanged()
+        
+        binding.tvSlotsHeader.text = if (isVirtualTabActive) "Virtual Slots" else "In Person Slots"
     }
 
     private fun switchTab(isVirtual: Boolean) {
         // Validation check for In-Person
         if (!isVirtual) {
-            val data = preferencesHelper.getAdvisorData()
-            val inPersonEnabled = data?.availabilityInfo?.scheduledAvailability?.isInPersonEnabled ?: false
+            val data = viewModel.advisorData.value?.data
+            val inPersonEnabled = data?.availabilityInfo?.scheduledAvailability?.isInPersonEnabled == true
             if (!inPersonEnabled) {
                 Toast.makeText(requireContext(), "First enable 'In-Person Visit' in previous step to configure this.", Toast.LENGTH_LONG).show()
                 return
@@ -199,33 +236,8 @@ class AvailabilitySlotsFragment : Fragment() {
         isVirtualTabActive = isVirtual
         val config = if (isVirtual) virtualSchedule else inPersonSchedule
         
-        // Update UI
         updateTabStyle(isVirtual)
-        
-        startTimeStr = config.startTime.ifEmpty { "09:00 AM" }
-        endTimeStr = config.endTime.ifEmpty { "05:00 PM" }
-        currentDuration = if (config.duration > 0) config.duration else 15
-        selectedDays.clear()
-        selectedDays.addAll(config.activeDays)
-        generatedSlots.clear()
-        
-        // If config has saved slots, use them? Or regenerate? 
-        // Screenshot implies we generate slots based on time/duration.
-        // If we saved specific slots, we load them.
-        if (config.generatedSlots.isNotEmpty()) {
-            generatedSlots.addAll(config.generatedSlots)
-        } else {
-            generateSlots()
-        }
-
-        // Bind items
-        binding.tvStartTime.text = startTimeStr
-        binding.tvEndTime.text = endTimeStr
-        setDurationUI(currentDuration)
-        updateDaysUI()
-        slotsAdapter.notifyDataSetChanged()
-        
-        binding.tvSlotsHeader.text = if (isVirtual) "Virtual Slots" else "In Person Slots"
+        updateUIFromConfig(config)
     }
     
     private fun saveCurrentTabState() {
@@ -266,9 +278,8 @@ class AvailabilitySlotsFragment : Fragment() {
     
     private fun setDurationUI(duration: Int) {
         val selectedBg = R.drawable.primary_button_bg // Using primary blue for selected
-        val unselectedBg = R.drawable.eleveted_bg // Need customized drawable or simple
+        val unselectedBg = R.drawable.eleveted_bg 
         
-        // Reset all
         binding.btn15Min.setBackgroundResource(unselectedBg)
         binding.btn30Min.setBackgroundResource(unselectedBg)
         binding.btn45Min.setBackgroundResource(unselectedBg)
@@ -327,12 +338,11 @@ class AvailabilitySlotsFragment : Fragment() {
             generateSlots()
         }
         val current = if (isStart) startTimeStr else endTimeStr
-        // Parse current to set picker... skipping for brevity, using current time
+        // Parse current to set initial picker - skipping for brevity
         TimePickerDialog(requireContext(), timeListener, calendar.get(Calendar.HOUR_OF_DAY), calendar.get(Calendar.MINUTE), false).show()
     }
 
     private fun generateSlots() {
-        // Simple logic: Start -> End with duration steps
         generatedSlots.clear()
         try {
             val sdf = SimpleDateFormat("hh:mm a", Locale.getDefault())
@@ -359,20 +369,17 @@ class AvailabilitySlotsFragment : Fragment() {
         
         if (!validateSchedule()) return false
         
-        return saveToPreferences()
+        return saveToViewModel()
     }
 
     private fun validateSchedule(): Boolean {
-        // Validate Virtual (Always required if Virtual is enabled presumably, or we just validate what is active/enabled)
-        // Checking if we should validate based on config
-        val data = preferencesHelper.getAdvisorData()
-        val videoEnabled = data?.availabilityInfo?.instantAvailability?.isVideoCallEnabled == true || data?.availabilityInfo?.scheduledAvailability?.isVideoCallEnabled == true
-        // Assuming Virtual Schedule corresponds to Video/Audio calls which are usually core. 
-        // Strict validation: Virtual Schedule MUST have days and slots if we are proceeding.
+        val data = viewModel.advisorData.value?.data ?: return false
         
+        // Validate Virtual
         if (virtualSchedule.activeDays.isEmpty()) {
             Toast.makeText(requireContext(), "Please select active days for Virtual Schedule", Toast.LENGTH_SHORT).show()
-            return false
+            // Just warn, allow save? No, strict.
+             return false
         }
         if (virtualSchedule.generatedSlots.isEmpty()) {
             Toast.makeText(requireContext(), "Please generate slots for Virtual Schedule", Toast.LENGTH_SHORT).show()
@@ -380,14 +387,14 @@ class AvailabilitySlotsFragment : Fragment() {
         }
         
         // Validate In Person if enabled
-        val inPersonEnabled = data?.availabilityInfo?.scheduledAvailability?.isInPersonEnabled == true
+        val inPersonEnabled = data.availabilityInfo.scheduledAvailability.isInPersonEnabled
         if (inPersonEnabled) {
              if (inPersonSchedule.activeDays.isEmpty()) {
-                Toast.makeText(requireContext(), "Please select active days for In-Person Schedule", Toast.LENGTH_SHORT).show()
+                Toast.makeText(requireContext(), "In-Person enabled: Please select active days or Disable in Previous Step", Toast.LENGTH_SHORT).show()
                 return false
             }
             if (inPersonSchedule.generatedSlots.isEmpty()) {
-                Toast.makeText(requireContext(), "Please generate slots for In-Person Schedule", Toast.LENGTH_SHORT).show()
+                Toast.makeText(requireContext(), "In-Person enabled: Please generate slots", Toast.LENGTH_SHORT).show()
                 return false
             }
         }
@@ -395,15 +402,13 @@ class AvailabilitySlotsFragment : Fragment() {
         return true
     }
 
-    private fun saveToPreferences(): Boolean {
-        val existingData = preferencesHelper.getAdvisorData() ?: AdvisorDataClass()
-        val updatedData = existingData.copy(
-            availabilityInfo = existingData.availabilityInfo.copy(
-                virtualSchedule = virtualSchedule,
-                inPersonSchedule = inPersonSchedule
-            )
+    private fun saveToViewModel(): Boolean {
+        val existingData = viewModel.advisorData.value?.data ?: AdvisorDataClass()
+        val updatedData = existingData.availabilityInfo.copy(
+             virtualSchedule = virtualSchedule,
+             inPersonSchedule = inPersonSchedule
         )
-        preferencesHelper.saveAdvisorData(updatedData)
+        viewModel.updateAvailabilityInfo(updatedData)
         return true
     }
 

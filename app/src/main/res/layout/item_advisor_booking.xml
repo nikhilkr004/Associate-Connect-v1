@@ -1,168 +1,186 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.cardview.widget.CardView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_margin="8dp"
-    app:cardCornerRadius="8dp"
-    app:cardElevation="2dp">
+ android:layout_margin="@dimen/_10sdp"
+    android:background="@drawable/double_bg">
 
-    <LinearLayout
+    <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
         android:padding="16dp">
 
-        <!-- Header Section -->
+        <!-- User Profile Image -->
+        <de.hdodenhof.circleimageview.CircleImageView
+            android:id="@+id/ivUserProfile"
+            android:layout_width="50dp"
+            android:layout_height="50dp"
+            android:src="@drawable/user"
+            app:civ_border_width="0dp"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+
+        <!-- User Name -->
+        <TextView
+            android:id="@+id/tvStudentName"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:layout_marginEnd="8dp"
+            android:text="Esther Howard"
+            android:textSize="18sp"
+            android:textStyle="bold"
+            android:textColor="@color/green"
+            app:layout_constraintStart_toEndOf="@+id/ivUserProfile"
+            app:layout_constraintTop_toTopOf="@+id/ivUserProfile"
+            app:layout_constraintEnd_toStartOf="@+id/btnAccept" />
+
+        <!-- Date and Time -->
         <LinearLayout
-            android:layout_width="match_parent"
+            android:id="@+id/layoutDateTime"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
-            android:layout_marginBottom="8dp">
-
-            <TextView
-                android:id="@+id/tvStudentName"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="Student Name"
-                android:textSize="16sp"
-                android:textStyle="bold" />
+            android:layout_marginTop="4dp"
+            app:layout_constraintStart_toStartOf="@+id/tvStudentName"
+            app:layout_constraintTop_toBottomOf="@+id/tvStudentName"
+            app:layout_constraintEnd_toStartOf="@+id/btnAccept">
 
             <ImageView
-                android:id="@+id/ivUrgency"
-                android:layout_width="20dp"
-                android:layout_height="20dp"
-                android:layout_marginStart="8dp" />
-
-            <TextView
-                android:id="@+id/tvUrgency"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
-                android:text="Medium"
-                android:textSize="12sp"
-                android:background="@drawable/double_bg"
-                android:paddingHorizontal="8dp"
-                android:paddingVertical="2dp" />
-
-        </LinearLayout>
-
-        <!-- Time & Date -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:layout_marginBottom="8dp">
-
-            <TextView
-                android:id="@+id/tvBookingTime"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="Time"
-                android:textSize="12sp"
-                android:textColor="#666" />
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:src="@drawable/calendar"
+                app:tint="@color/green"
+                android:layout_gravity="center_vertical"/>
 
             <TextView
                 android:id="@+id/tvBookingDate"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Date"
+                android:text="12th Dec 2023"
                 android:textSize="12sp"
-                android:textColor="#666" />
+                android:textColor="#888888"
+                android:layout_marginStart="4dp"
+                android:layout_gravity="center_vertical" />
 
-        </LinearLayout>
+            <View
+                android:layout_width="1dp"
+                android:layout_height="12dp"
+                android:background="#CCCCCC"
+                android:layout_marginStart="8dp"
+                android:layout_marginEnd="8dp"
+                android:layout_gravity="center_vertical" />
 
-        <!-- Purpose & Language -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:layout_marginBottom="8dp">
+            <ImageView
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:src="@drawable/ic_clock"
+                app:tint="@color/green"
+                android:layout_gravity="center_vertical"/>
 
             <TextView
-                android:id="@+id/tvPurpose"
-                android:layout_width="match_parent"
+                android:id="@+id/tvBookingTime"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Purpose"
-                android:textSize="14sp"
-                android:textStyle="bold" />
-
-          <LinearLayout
-              android:layout_width="match_parent"
-              android:layout_height="wrap_content"
-              android:orientation="horizontal">
-              <TextView
-                  android:id="@+id/tvLanguage"
-                  android:layout_width="wrap_content"
-                  android:layout_height="wrap_content"
-                  android:text="Language"
-                  android:textSize="12sp"
-                  android:textColor="#666" />
-              <TextView
-                  android:id="@+id/ticket_number"
-                  android:layout_width="wrap_content"
-                  android:layout_height="wrap_content"
-                  android:layout_marginStart="@dimen/_5sdp"
-                  android:layout_marginEnd="@dimen/_5sdp"
-                  android:layout_gravity="end"
-                  android:gravity="end"
-                  android:text="#583087"/>
-
-
-          </LinearLayout>
-
+                android:text="07:30 AM"
+                android:textSize="12sp"
+                android:textColor="@color/gray"
+                android:layout_marginStart="4dp"
+                android:layout_gravity="center_vertical" />
         </LinearLayout>
 
-        <!-- Notes -->
+        <!-- Appointment Type -->
         <TextView
-            android:id="@+id/tvNotes"
-            android:layout_width="match_parent"
+            android:id="@+id/tvAppointmentTypeLabel"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Notes"
+            android:text="Appointment Type: "
+            android:textColor="@color/gray"
+            android:textSize="14sp"
+            app:layout_constraintStart_toStartOf="@+id/ivUserProfile"
+            app:layout_constraintTop_toBottomOf="@+id/tvRemainingTime" />
+
+        <TextView
+            android:id="@+id/tvBookingType"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Online"
+            android:textSize="14sp"
+            android:textColor="@color/green"
+            android:textStyle="bold"
+            app:layout_constraintStart_toEndOf="@+id/tvAppointmentTypeLabel"
+            app:layout_constraintBottom_toBottomOf="@+id/tvAppointmentTypeLabel" />
+
+        <!-- Symptoms / Reason -->
+        <TextView
+            android:id="@+id/tvPurposeLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Symptoms: "
+            android:textSize="14sp"
+            android:textColor="@color/gray"
+            android:layout_marginTop="4dp"
+            app:layout_constraintStart_toStartOf="@+id/tvAppointmentTypeLabel"
+            app:layout_constraintTop_toBottomOf="@+id/tvAppointmentTypeLabel" />
+
+        <TextView
+            android:id="@+id/tvPurpose"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:text="Tooth Pain, Cheek Swelling"
+            android:textSize="14sp"
+            android:textColor="@color/green"
+            android:textStyle="bold"
+            android:ellipsize="end"
+            android:maxLines="2"
+            app:layout_constraintStart_toEndOf="@+id/tvPurposeLabel"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintBottom_toBottomOf="@+id/tvPurposeLabel" />
+        
+        <!-- Action Buttons (Accept/Reject) for Pending -->
+        <ImageButton
+            android:id="@+id/btnAccept"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:src="@drawable/accept_icon"
+            android:background="@drawable/edittext_bg"
+            android:padding="8dp"
+            app:tint="@color/green"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            android:layout_marginBottom="8dp" />
+
+        <ImageButton
+            android:id="@+id/btnReject"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:src="@drawable/close_icon"
+            android:background="@drawable/edittext_bg"
+            android:padding="@dimen/_10sdp"
+            app:tint="@color/red"
+            android:layout_marginTop="8dp"
+            app:layout_constraintTop_toBottomOf="@+id/btnAccept"
+            app:layout_constraintEnd_toEndOf="parent" />
+            
+        <!-- Timer/Status Text (Optional position, can align with name or be separate) -->
+        <TextView
+            android:id="@+id/tvRemainingTime"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:visibility="gone"
+            android:text="Respond in 02:00"
+            android:textColor="@color/green"
             android:textSize="12sp"
-            android:textColor="#666"
-            android:layout_marginBottom="8dp"
-            android:visibility="gone" />
+            android:layout_marginTop="@dimen/_5sdp"
+            android:padding="@dimen/_5sdp"
+            android:background="@drawable/step_indicator_inactive"
+            app:layout_constraintStart_toStartOf="@+id/ivUserProfile"
+            app:layout_constraintTop_toBottomOf="@+id/ivUserProfile" />
 
-        <!-- Status & Actions -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical">
 
-            <TextView
-                android:id="@+id/tvStatus"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="Status"
-                android:textSize="12sp"
-                android:textStyle="bold" />
 
-            <TextView
-                android:id="@+id/tvRemainingTime"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Remaining"
-                android:textSize="12sp"
-                android:textColor="#FF9800"
-                android:layout_marginEnd="8dp" />
-
-            <Button
-                android:id="@+id/btnCallStudent"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Call"
-                android:textSize="12sp"
-                android:backgroundTint="@color/green"
-                android:paddingHorizontal="16dp"
-                android:paddingVertical="4dp" />
-
-        </LinearLayout>
-
-    </LinearLayout>
-
-</androidx.cardview.widget.CardView>
+    </androidx.constraintlayout.widget.ConstraintLayout>
+</LinearLayout>

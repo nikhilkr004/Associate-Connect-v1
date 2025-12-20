@@ -4,7 +4,7 @@ package com.example.associateconnect.PreferencesHelper
 
 import android.content.Context
 import android.content.SharedPreferences
-import com.example.associateconnect.DataClass.AdvisorDataClass
+import com.example.associateconnect.data.model.AdvisorDataClass
 import com.google.gson.Gson
 import com.google.gson.GsonBuilder
 import com.google.gson.JsonDeserializationContext

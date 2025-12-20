@@ -1,4 +1,4 @@
-package com.example.associateconnect.Fragments
+package com.example.associateconnect.ui.fragments
 
 import android.app.AlertDialog
 import android.net.Uri
@@ -14,10 +14,10 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.example.associateconnect.Adapters.ChatAdapter
-import com.example.associateconnect.DataClass.ChatMessage
+import com.example.associateconnect.ui.adapters.ChatAdapter
+import com.example.associateconnect.data.model.ChatMessage
 import com.example.associateconnect.R
-import com.example.associateconnect.Repository.StorageRepository
+import com.example.associateconnect.data.repository.StorageRepository
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment

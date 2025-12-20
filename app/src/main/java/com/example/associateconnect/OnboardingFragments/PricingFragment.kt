@@ -1,63 +1,70 @@
 package com.example.associateconnect.OnboardingFragments
 
 import android.os.Bundle
-import android.text.Editable
-import android.text.TextWatcher
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
 import androidx.fragment.app.Fragment
-import com.example.associateconnect.DataClass.AdvisorDataClass
-import com.example.associateconnect.DataClass.PricingInfo
-import com.example.associateconnect.PreferencesHelper.PreferencesHelper
+import androidx.lifecycle.ViewModelProvider
+import com.example.associateconnect.data.model.AdvisorDataClass
+import com.example.associateconnect.data.model.PricingInfo
 import com.example.associateconnect.databinding.FragmentPricingBinding
+import com.example.associateconnect.ui.activity.onboarding.OnboardingViewModel
 
 class PricingFragment : Fragment() {
 
     private lateinit var binding: FragmentPricingBinding
-    private lateinit var preferencesHelper: PreferencesHelper
-    private var advisorData: AdvisorDataClass? = null
+    private lateinit var viewModel: OnboardingViewModel
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
         binding = FragmentPricingBinding.inflate(inflater, container, false)
-        preferencesHelper = PreferencesHelper(requireContext())
+        viewModel = ViewModelProvider(requireActivity())[OnboardingViewModel::class.java]
         
         loadData()
-        setupListeners()
         
         return binding.root
     }
 
     private fun loadData() {
-        advisorData = preferencesHelper.getAdvisorData()
-        val data = advisorData ?: return
-        
-        // Populate inputs
-        binding.etInstantChat.setText(if (data.pricingInfo.instantChatFee > 0) data.pricingInfo.instantChatFee.toString() else "")
-        binding.etInstantAudio.setText(if (data.pricingInfo.instantAudioFee > 0) data.pricingInfo.instantAudioFee.toString() else "")
-        binding.etInstantVideo.setText(if (data.pricingInfo.instantVideoFee > 0) data.pricingInfo.instantVideoFee.toString() else "")
-        
-        binding.etScheduledChat.setText(if (data.pricingInfo.scheduledChatFee > 0) data.pricingInfo.scheduledChatFee.toString() else "")
-        binding.etScheduledAudio.setText(if (data.pricingInfo.scheduledAudioFee > 0) data.pricingInfo.scheduledAudioFee.toString() else "")
-        binding.etScheduledVideo.setText(if (data.pricingInfo.scheduledVideoFee > 0) data.pricingInfo.scheduledVideoFee.toString() else "")
-        binding.etScheduledInPerson.setText(if (data.pricingInfo.scheduledInPersonFee > 0) data.pricingInfo.scheduledInPersonFee.toString() else "")
-        
-        // Handle Enable/Disable based on previous steps
-        val instant = data.availabilityInfo.instantAvailability
-        val scheduled = data.availabilityInfo.scheduledAvailability
-        
-        setupInputState(binding.etInstantChat, instant.isChatEnabled, "Chat not enabled")
-        setupInputState(binding.etInstantAudio, instant.isAudioCallEnabled, "Audio not enabled")
-        setupInputState(binding.etInstantVideo, instant.isVideoCallEnabled, "Video not enabled")
-        
-        setupInputState(binding.etScheduledChat, scheduled.isChatEnabled, "Chat not enabled")
-        setupInputState(binding.etScheduledAudio, scheduled.isAudioCallEnabled, "Audio not enabled")
-        setupInputState(binding.etScheduledVideo, scheduled.isVideoCallEnabled, "Video not enabled")
-        setupInputState(binding.etScheduledInPerson, scheduled.isInPersonEnabled, "In-Person not enabled")
+        viewModel.advisorData.observe(viewLifecycleOwner) { resource ->
+            resource.data?.let { data ->
+                val pricing = data.pricingInfo
+                
+                // Populate inputs
+                if (binding.etInstantChat.text.isNullOrEmpty() && pricing.instantChatFee > 0)
+                    binding.etInstantChat.setText(pricing.instantChatFee.toString())
+                if (binding.etInstantAudio.text.isNullOrEmpty() && pricing.instantAudioFee > 0)
+                    binding.etInstantAudio.setText(pricing.instantAudioFee.toString())
+                if (binding.etInstantVideo.text.isNullOrEmpty() && pricing.instantVideoFee > 0)
+                    binding.etInstantVideo.setText(pricing.instantVideoFee.toString())
+                
+                if (binding.etScheduledChat.text.isNullOrEmpty() && pricing.scheduledChatFee > 0)
+                    binding.etScheduledChat.setText(pricing.scheduledChatFee.toString())
+                if (binding.etScheduledAudio.text.isNullOrEmpty() && pricing.scheduledAudioFee > 0)
+                    binding.etScheduledAudio.setText(pricing.scheduledAudioFee.toString())
+                if (binding.etScheduledVideo.text.isNullOrEmpty() && pricing.scheduledVideoFee > 0)
+                    binding.etScheduledVideo.setText(pricing.scheduledVideoFee.toString())
+                if (binding.etScheduledInPerson.text.isNullOrEmpty() && pricing.scheduledInPersonFee > 0)
+                    binding.etScheduledInPerson.setText(pricing.scheduledInPersonFee.toString())
+                
+                // Handle Enable/Disable based on latest state
+                val instant = data.availabilityInfo.instantAvailability
+                val scheduled = data.availabilityInfo.scheduledAvailability
+                
+                setupInputState(binding.etInstantChat, instant.isChatEnabled, "Chat not enabled")
+                setupInputState(binding.etInstantAudio, instant.isAudioCallEnabled, "Audio not enabled")
+                setupInputState(binding.etInstantVideo, instant.isVideoCallEnabled, "Video not enabled")
+                
+                setupInputState(binding.etScheduledChat, scheduled.isChatEnabled, "Chat not enabled")
+                setupInputState(binding.etScheduledAudio, scheduled.isAudioCallEnabled, "Audio not enabled")
+                setupInputState(binding.etScheduledVideo, scheduled.isVideoCallEnabled, "Video not enabled")
+                setupInputState(binding.etScheduledInPerson, scheduled.isInPersonEnabled, "In-Person not enabled")
+            }
+        }
     }
     
     private fun setupInputState(editText: com.google.android.material.textfield.TextInputEditText, isEnabled: Boolean, disabledHint: String) {
@@ -67,11 +74,11 @@ class PricingFragment : Fragment() {
             editText.setText("0")
             editText.alpha = 0.5f
             editText.isFocusable = false
+        } else {
+             editText.alpha = 1.0f
+             editText.isFocusable = true
+             editText.isFocusableInTouchMode = true
         }
-    }
-
-    private fun setupListeners() {
-        // Button listener removed as per UI refactoring
     }
 
     fun saveData(): Boolean {
@@ -80,21 +87,22 @@ class PricingFragment : Fragment() {
     }
 
     private fun validateAndSave(): Boolean {
-        if (advisorData == null) return false
+        val data = viewModel.advisorData.value?.data ?: return false
 
-        // Parse and Validate
-        // Note: Only validate enabled fields
+        // Parse and Validate - Only validate enabled fields
+        val instant = data.availabilityInfo.instantAvailability
+        val scheduled = data.availabilityInfo.scheduledAvailability
         
         // Instant
-        val iChat = ValidateField(binding.etInstantChat, 5, 15, "Instant Chat", advisorData!!.availabilityInfo.instantAvailability.isChatEnabled)
-        val iAudio = ValidateField(binding.etInstantAudio, 5, 25, "Instant Audio", advisorData!!.availabilityInfo.instantAvailability.isAudioCallEnabled)
-        val iVideo = ValidateField(binding.etInstantVideo, 5, 35, "Instant Video", advisorData!!.availabilityInfo.instantAvailability.isVideoCallEnabled)
+        val iChat = ValidateField(binding.etInstantChat, 5, 1000, "Instant Chat", instant.isChatEnabled)
+        val iAudio = ValidateField(binding.etInstantAudio, 5, 1000, "Instant Audio", instant.isAudioCallEnabled)
+        val iVideo = ValidateField(binding.etInstantVideo, 5, 1000, "Instant Video", instant.isVideoCallEnabled)
         
         // Scheduled
-        val sChat = ValidateField(binding.etScheduledChat, 5, 15, "Scheduled Chat", advisorData!!.availabilityInfo.scheduledAvailability.isChatEnabled)
-        val sAudio = ValidateField(binding.etScheduledAudio, 5, 25, "Scheduled Audio", advisorData!!.availabilityInfo.scheduledAvailability.isAudioCallEnabled)
-        val sVideo = ValidateField(binding.etScheduledVideo, 5, 35, "Scheduled Video", advisorData!!.availabilityInfo.scheduledAvailability.isVideoCallEnabled)
-        val sInPerson = ValidateField(binding.etScheduledInPerson, 20, 1000, "In-Person", advisorData!!.availabilityInfo.scheduledAvailability.isInPersonEnabled)
+        val sChat = ValidateField(binding.etScheduledChat, 5, 1000, "Scheduled Chat", scheduled.isChatEnabled)
+        val sAudio = ValidateField(binding.etScheduledAudio, 5, 1000, "Scheduled Audio", scheduled.isAudioCallEnabled)
+        val sVideo = ValidateField(binding.etScheduledVideo, 5, 1000, "Scheduled Video", scheduled.isVideoCallEnabled)
+        val sInPerson = ValidateField(binding.etScheduledInPerson, 20, 10000, "In-Person", scheduled.isInPersonEnabled)
 
         if (iChat == -1 || iAudio == -1 || iVideo == -1 || sChat == -1 || sAudio == -1 || sVideo == -1 || sInPerson == -1) {
             return false
@@ -111,9 +119,7 @@ class PricingFragment : Fragment() {
             scheduledInPersonFee = sInPerson
         )
         
-        val updatedData = advisorData!!.copy(pricingInfo = newPricing)
-        preferencesHelper.saveAdvisorData(updatedData)
-        
+        viewModel.updatePricingInfo(newPricing)
         return true
     }
     

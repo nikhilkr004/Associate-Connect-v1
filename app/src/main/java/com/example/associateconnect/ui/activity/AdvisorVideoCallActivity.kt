@@ -1,4 +1,4 @@
-package com.example.associateconnect.Activitys
+package com.example.associateconnect.ui.activity
 
 import android.Manifest
 import android.annotation.SuppressLint
@@ -13,6 +13,8 @@ import android.view.View
 import android.widget.RelativeLayout
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -23,7 +25,7 @@ import com.bumptech.glide.Glide
 import com.example.associateconnect.AppConstants
 import com.example.associateconnect.PreferencesHelper.ZegoCallManager
 import com.example.associateconnect.R
-import com.example.associateconnect.Fragments.ChatBottomSheetFragment
+import com.example.associateconnect.ui.fragments.ChatBottomSheetFragment
 import com.example.associateconnect.databinding.ActivityAdvisorVideoCallBinding
 import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
@@ -460,6 +462,16 @@ class AdvisorVideoCallActivity : AppCompatActivity(), ZegoCallManager.ZegoEventL
             .addOnFailureListener { e ->
                 Log.e("AdvisorCall", "Failed to update call end status: ${e.message}")
             }
+            
+        // 🔥 Update Booking Status
+        val bookingRequestId = intent.getStringExtra("BOOKING_REQUEST_ID") ?: ""
+        if (bookingRequestId.isNotEmpty()) {
+             val bookingRepository = com.example.associateconnect.data.repository.BookingRepository()
+             lifecycleScope.launch {
+                 bookingRepository.markBookingAsCompleted(bookingRequestId, elapsedSeconds)
+                 Log.d("AdvisorCall", "Booking marked as completed: $bookingRequestId")
+             }
+        }
     }
 
     // Zego Event Listeners
@@ -607,7 +619,9 @@ class AdvisorVideoCallActivity : AppCompatActivity(), ZegoCallManager.ZegoEventL
         
         draggableLocalVideoContainer?.setOnTouchListener(null)
         
-        zegoManager.destroy()
+        if (::zegoManager.isInitialized) {
+            zegoManager.destroy()
+        }
         
         if (callStartTime > 0) {
             Log.d("AdvisorCall", "AdvisorVideoCallActivity destroyed - Call duration: ${(System.currentTimeMillis() - callStartTime) / 1000}s")
