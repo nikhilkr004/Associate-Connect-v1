@@ -184,8 +184,9 @@ class AvailabilitySlotsFragment : Fragment() {
                 // Only update if current in-memory differs significantly or on first load?
                 // For simplicity, we sync on load. If user clicks "Save" then "Observe" happens, it's fine.
                 // If first load:
-                if (generatedSlots.isEmpty() && config.generatedSlots.isNotEmpty()) {
-                    // Populate from empty
+                // If first load (or empty local slots), populate from config. 
+                // Using updateUIFromConfig handles default generation if config.generatedSlots is empty.
+                if (generatedSlots.isEmpty()) {
                      updateUIFromConfig(config)
                 }
                 

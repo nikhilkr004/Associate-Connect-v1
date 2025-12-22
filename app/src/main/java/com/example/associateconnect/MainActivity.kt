@@ -136,6 +136,14 @@ class MainActivity : AppCompatActivity() {
 
         bottomNavigation.add(
             CurvedBottomNavigation.Model(
+                id = 3,
+                title = "",
+                icon = R.drawable.dashboard
+            )
+        )
+
+        bottomNavigation.add(
+            CurvedBottomNavigation.Model(
                 id = 2,
                 title = "",
                 icon = R.drawable.user
@@ -147,6 +155,7 @@ class MainActivity : AppCompatActivity() {
             when (model.id) {
                 1 -> replaceFragment(HomeFragment())
                 2 -> replaceFragment(ProfileFragment())
+                3 -> replaceFragment(com.example.associateconnect.ui.Dashboard.DashboardFragment())
             }
         }
 

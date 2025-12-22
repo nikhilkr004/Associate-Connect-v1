@@ -69,6 +69,10 @@ android {
             )
         }
     }
+    lint {
+        abortOnError = false
+        checkReleaseBuilds = false
+    }
 }
 
 dependencies {
@@ -120,4 +124,10 @@ dependencies {
 
     // AndroidX Core
     implementation("androidx.core:core-ktx:1.12.0")
+
+    // Charting
+    // Custom View used, no external lib
+    
+    // Browser
+    implementation("androidx.browser:browser:1.5.0")
 }

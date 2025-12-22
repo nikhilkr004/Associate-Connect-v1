@@ -69,14 +69,30 @@ class BookingSummaryActivity : AppCompatActivity() {
             }
 
             // Booking Info
-            tvDate.text = booking.getBookingDate()
+            tvDate.text = booking.getFormattedDate()
             tvTime.text = booking.getFormattedBookingTime()
             tvBookingType.text = booking.bookingType
-            tvBookingFor.text = "Self" 
+
 
             // Details
-            tvProblem.text = booking.purpose.ifEmpty { "No details provided" }
-            tvNotes.text = booking.additionalNotes.ifEmpty { "None" }
+            // Handle Category Specific UI
+            if (booking.bookingCategory.equals("Scheduled", ignoreCase = true)) {
+                layoutInstantBooking.visibility = View.GONE
+                layoutScheduleBooking.visibility = View.VISIBLE
+                
+                // Populate Scheduled Data
+                tvBookingMode.text = if (booking.bookingType == "VIDEO") "Video Call" else "Audio Call"
+                meetingDate.text = booking.bookingDate
+                meetingSlot.text = booking.bookingSlot
+                meetingAgenda.text = booking.purpose.toString()
+            } else {
+                layoutInstantBooking.visibility = View.VISIBLE
+                layoutScheduleBooking.visibility = View.GONE
+                
+                // Populate Instant Data
+                tvProblem.text = booking.purpose.ifEmpty { "No details provided" }
+                tvNotes.text = booking.additionalNotes.ifEmpty { "None" }
+            }
 
 
 
@@ -252,13 +268,22 @@ class BookingSummaryActivity : AppCompatActivity() {
 
         viewModel.navigateToCall.observe(this) { callInfo ->
             if (callInfo != null) {
-                val intent = Intent(this, AdvisorVideoCallActivity::class.java).apply {
+                val targetActivity = if (booking.bookingType.equals("AUDIO", ignoreCase = true)) {
+                    AdvisorAudioCallActivity::class.java
+                } else {
+                    AdvisorVideoCallActivity::class.java
+                }
+
+                val intent = Intent(this, targetActivity).apply {
                     putExtra("CALL_ID", callInfo.id)
                     putExtra("CHANNEL_NAME", callInfo.channelName)
                     putExtra("ADVISOR_NAME", callInfo.advisorName)
                     putExtra("CALLER_ID", callInfo.callerId)
                     putExtra("RECEIVER_ID", callInfo.receiverId)
                     putExtra("BOOKING_REQUEST_ID", callInfo.bookingId)
+                    putExtra("CALL_TYPE", booking.bookingType) // "AUDIO" or "VIDEO"
+                    putExtra("USER_PROFILE_IMAGE", booking.studentProfileImage)
+                    putExtra("BOOKING_CATEGORY", callInfo.bookingCategory)
                 }
                 startActivity(intent)
                 viewModel.onCallNavigationHandled()

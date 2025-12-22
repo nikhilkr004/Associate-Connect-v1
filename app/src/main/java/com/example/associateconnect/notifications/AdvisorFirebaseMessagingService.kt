@@ -52,7 +52,7 @@ class AdvisorFirebaseMessagingService : FirebaseMessagingService() {
             Log.d(TAG, "Data Payload: ${message.data}")
             val type = message.data["notificationType"]
             
-            if (type == "booking_request" && message.notification == null) {
+            if (type == "booking_request") {
                 // If data-only message (rare with current setup), show notification
                 val title = "New Session Request 🎯"
                 val body = "${message.data["studentName"] ?: "Student"} wants to connect"
@@ -81,8 +81,10 @@ class AdvisorFirebaseMessagingService : FirebaseMessagingService() {
             .setContentTitle(title)
             .setContentText(body)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_CALL)
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
+            .setFullScreenIntent(pendingIntent, true)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
         notificationManager.notify(notificationId, builder.build())
     }

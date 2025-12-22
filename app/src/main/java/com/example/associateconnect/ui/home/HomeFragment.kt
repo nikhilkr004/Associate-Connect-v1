@@ -56,6 +56,39 @@ class HomeFragment : Fragment() {
         setupRecyclerView()
         setupObservers()
         setupListeners()
+        setupTabs()
+    }
+
+    private fun setupTabs() {
+        // Default to Instant
+        updateTabUI(true)
+
+        binding.tabInstant.setOnClickListener {
+            updateTabUI(true)
+            viewModel.setFilter("Instant")
+        }
+
+        binding.tabScheduled.setOnClickListener {
+            updateTabUI(false)
+            viewModel.setFilter("Scheduled")
+        }
+    }
+
+    private fun updateTabUI(isInstant: Boolean) {
+        val context = requireContext()
+        if (isInstant) {
+            binding.tabInstant.setBackgroundResource(R.drawable.bg_tab_selected)
+            binding.tabInstant.setTextColor(ContextCompat.getColor(context, R.color.black))
+
+            binding.tabScheduled.background = null
+            binding.tabScheduled.setTextColor(ContextCompat.getColor(context, R.color.gray))
+        } else {
+            binding.tabScheduled.setBackgroundResource(R.drawable.bg_tab_selected)
+            binding.tabScheduled.setTextColor(ContextCompat.getColor(context, R.color.black))
+
+            binding.tabInstant.background = null
+            binding.tabInstant.setTextColor(ContextCompat.getColor(context, R.color.gray))
+        }
     }
 
     private fun setupViewModel() {
@@ -145,6 +178,7 @@ class HomeFragment : Fragment() {
                     putExtra("userId", info.callerId) // Keeping these for consistency/logging if needed
                     putExtra("receiverId", info.receiverId)
                     putExtra("advisorName", info.advisorName)
+                    putExtra("BOOKING_CATEGORY", info.bookingCategory)
                 }
                 startActivity(intent)
                 viewModel.onCallNavigationHandled()
@@ -155,6 +189,10 @@ class HomeFragment : Fragment() {
     private fun setupListeners() {
         binding.profileImage.setOnClickListener {
              startActivity(Intent(requireContext(), AdvisorOnboardingActivity::class.java))
+        }
+        
+        binding.notificationIcon.setOnClickListener {
+             startActivity(Intent(requireContext(), com.example.associateconnect.ui.activity.NotificationActivity::class.java))
         }
         
         binding.switch2.setOnCheckedChangeListener { _, isChecked ->

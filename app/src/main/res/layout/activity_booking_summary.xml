@@ -220,33 +220,13 @@
 
 
 
+
+            <!--  Additional for instant bookings  -->
         <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                 android:visibility="gone"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="Booking For"
-                    android:textColor="@color/gray" />
-
-                <TextView
-                    android:id="@+id/tvBookingFor"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Self"
-                    android:textColor="@color/black"
-                    android:textStyle="bold" />
-            </LinearLayout>
-
-
-        <LinearLayout
+            android:id="@+id/layoutInstantBooking"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:visibility="gone"
             android:background="@drawable/double_bg"
             android:layout_marginStart="@dimen/_10sdp"
             android:layout_marginEnd="@dimen/_10sdp"
@@ -259,7 +239,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="User Information"
+                android:text="Information"
                 android:textColor="@color/green"
                 android:textSize="16sp"
                 android:textStyle="bold" />
@@ -303,19 +283,104 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text=""/>
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:layout_marginTop="20dp"
-                android:layout_marginBottom="20dp"
-                android:background="#E0E0E0" />
-
 
             </LinearLayout>
-            
-            <Space
+
+
+
+
+            <!--  Additional for schedule bookings  -->
+
+
+            <LinearLayout
+                android:id="@+id/layoutScheduleBooking"
                 android:layout_width="match_parent"
-                android:layout_height="@dimen/_30sdp"/>
+                android:layout_height="wrap_content"
+                android:background="@drawable/double_bg"
+                android:layout_marginStart="@dimen/_10sdp"
+                android:layout_marginEnd="@dimen/_10sdp"
+                android:padding="@dimen/_10sdp"
+                android:layout_marginTop="@dimen/_10sdp"
+                android:orientation="vertical">
+
+
+                <!-- Student Additional Info -->
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Booking Info"
+                    android:textColor="@color/green"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <!-- Problem / Purpose -->
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:text="Booking Mode"
+                    android:textColor="@color/gray"
+                    />
+                <TextView
+                    android:id="@+id/tvBookingMode"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text=""
+                    android:textColor="@color/green"
+                    />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:text="Meeting date"
+                    android:textColor="@color/gray"
+                    />
+                <TextView
+                    android:id="@+id/meetingDate"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="None"
+                    android:textColor="@color/green"
+                    android:lineSpacingExtra="4dp"/>
+
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/gray"
+                    android:layout_marginTop="16dp"
+                    android:text="Meeting Slot"/>
+
+                <TextView
+                    android:id="@+id/meetingSlot"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="None"
+                    android:textColor="@color/green"
+                    android:lineSpacingExtra="4dp"/>
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/gray"
+                    android:layout_marginTop="16dp"
+                    android:text="Agenda"/>
+
+                <TextView
+                    android:id="@+id/meetingAgenda"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="None"
+                    android:textColor="@color/green"
+                    android:lineSpacingExtra="4dp"/>
+
+            </LinearLayout>
+
 
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>

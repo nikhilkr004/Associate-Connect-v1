@@ -41,7 +41,8 @@ class BookingSummaryViewModel(
     fun acceptBooking(booking: AdvisorBookingDataClass) {
         viewModelScope.launch {
             _operationStatus.value = Resource.Loading()
-            val success = bookingRepository.updateBookingStatus(booking.bookingId, "accepted")
+            val isInstant = booking.bookingCategory == "Instant"
+            val success = bookingRepository.updateBookingStatus(booking.bookingId, "accepted", isInstant)
             if (success) {
                 _operationStatus.value = Resource.Success("Booking Accepted")
             } else {
@@ -53,7 +54,8 @@ class BookingSummaryViewModel(
     fun rejectBooking(booking: AdvisorBookingDataClass) {
         viewModelScope.launch {
             _operationStatus.value = Resource.Loading()
-            val success = bookingRepository.updateBookingStatus(booking.bookingId, "rejected")
+            val isInstant = booking.bookingCategory == "Instant"
+            val success = bookingRepository.updateBookingStatus(booking.bookingId, "rejected", isInstant)
              if (success) {
                 _operationStatus.value = Resource.Success("Booking Rejected")
             } else {
@@ -67,6 +69,8 @@ class BookingSummaryViewModel(
             val callId = java.util.UUID.randomUUID().toString()
             val channelName = "call_$callId"
 
+            val callType = booking.bookingType ?: "VIDEO" // Default to VIDEO
+            
             val callData = mapOf(
                 "id" to callId,
                 "callerId" to currentAdvisorId,
@@ -76,15 +80,16 @@ class BookingSummaryViewModel(
                 "status" to "initiated",
                 "timestamp" to com.google.firebase.firestore.FieldValue.serverTimestamp(),
                 "type" to "call_offer",
-                "notificationType" to "video_call",
+                "notificationType" to if (callType.equals("AUDIO", ignoreCase = true)) "audio_call" else "video_call",
                 "priority" to "high",
-                "callType" to "video"
+                "callType" to callType
             )
 
             bookingRepository.initiateCall(callId, callData)
-            bookingRepository.markBookingAsInProgress(booking.bookingId)
+            val isInstant = booking.bookingCategory == "Instant"
+            bookingRepository.markBookingAsInProgress(booking.bookingId, isInstant)
 
-            _navigateToCall.value = CallInfo(callId, channelName, currentAdvisorId, booking.studentId, advisorName, booking.bookingId)
+            _navigateToCall.value = CallInfo(callId, channelName, currentAdvisorId, booking.studentId, advisorName, booking.bookingId, booking.bookingCategory)
         }
     }
     

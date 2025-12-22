@@ -20,7 +20,8 @@ data class CallInfo(
     val callerId: String,
     val receiverId: String,
     val advisorName: String,
-    val bookingId: String
+    val bookingId: String,
+    val bookingCategory: String
 ) : Serializable
 
 class HomeViewModel(
@@ -53,12 +54,26 @@ class HomeViewModel(
         }
     }
 
+    private var allBookings: List<AdvisorBookingDataClass> = emptyList()
+    private var currentFilter: String = "Instant"
+
+    fun setFilter(category: String) {
+        currentFilter = category
+        applyFilter()
+    }
+
+    private fun applyFilter() {
+        val filtered = allBookings.filter { it.bookingCategory == currentFilter }
+        _bookings.value = Resource.Success(filtered)
+        updateStats(filtered)
+    }
+
     fun monitorBookings(advisorId: String) {
         viewModelScope.launch {
             _bookings.value = Resource.Loading()
             bookingRepository.getBookingsFlow(advisorId).collectLatest { bookingList ->
-                _bookings.value = Resource.Success(bookingList)
-                updateStats(bookingList)
+                allBookings = bookingList
+                applyFilter()
             }
         }
     }
@@ -124,9 +139,10 @@ class HomeViewModel(
             )
             
             bookingRepository.initiateCall(callId, callData)
-            bookingRepository.markBookingAsInProgress(booking.bookingId)
+            val isInstant = booking.bookingCategory == "Instant"
+            bookingRepository.markBookingAsInProgress(booking.bookingId, isInstant)
             
-            _navigateToCall.value = CallInfo(callId, channelName, currentAdvisorId, booking.studentId, advisorName, booking.bookingId)
+            _navigateToCall.value = CallInfo(callId, channelName, currentAdvisorId, booking.studentId, advisorName, booking.bookingId, booking.bookingCategory)
         }
     }
     
@@ -136,13 +152,15 @@ class HomeViewModel(
 
     fun acceptBooking(booking: AdvisorBookingDataClass) {
         viewModelScope.launch {
-            bookingRepository.updateBookingStatus(booking.bookingId, "accepted")
+            val isInstant = booking.bookingCategory == "Instant"
+            bookingRepository.updateBookingStatus(booking.bookingId, "accepted", isInstant)
         }
     }
 
     fun rejectBooking(booking: AdvisorBookingDataClass) {
          viewModelScope.launch {
-            bookingRepository.updateBookingStatus(booking.bookingId, "rejected")
+            val isInstant = booking.bookingCategory == "Instant"
+            bookingRepository.updateBookingStatus(booking.bookingId, "rejected", isInstant)
         }
     }
 }

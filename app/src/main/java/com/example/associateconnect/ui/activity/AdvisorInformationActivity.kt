@@ -385,7 +385,8 @@ class AdvisorInformationActivity : AppCompatActivity(), CertificateAdapter.OnPdf
                 "designation" to "",
                 "department" to "",
                 "rating" to 0.0,
-                "reviewCount" to 0
+                "reviewCount" to 0,
+                "phoneNumber" to (intent.getStringExtra("phoneNumber") ?: "")
             )
 
             db.collection("advisors").document(userId)

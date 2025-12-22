@@ -32,7 +32,8 @@ data class AdvisorBookingDataClass(
     val advisorResponseDeadline: Timestamp? = null,
     val advisorCalledAt: Timestamp? = null,
     val sessionAmount: Double = 100.0,
-    
+    var bookingSlot: String = "",
+    var bookingDate: String = "",
     // Status
     var bookingStatus: String = "",
     val paymentStatus: String = "",
@@ -43,7 +44,10 @@ data class AdvisorBookingDataClass(
     // Call Duration
     val callDuration: Int = 0,
     val callStartedAt: Timestamp? = null,
-    val callEndedAt: Timestamp? = null
+    val callEndedAt: Timestamp? = null,
+    
+    // Category: Instant or Scheduled
+    var bookingCategory: String = "Instant"
 ) : Parcelable {
 
     // Constructor for Firestore
@@ -55,6 +59,8 @@ data class AdvisorBookingDataClass(
 
     fun isResponseExpired(): Boolean {
         val deadline = advisorResponseDeadline?.toDate()?.time ?: 0L
+        // If deadline is 0 (missing), we assume it's NOT expired to avoid blocking scheduled bookings
+        if (deadline == 0L) return false
         return System.currentTimeMillis() > deadline
     }
 
@@ -84,7 +90,7 @@ data class AdvisorBookingDataClass(
         }
     }
 
-    fun getBookingDate(): String {
+    fun getFormattedDate(): String {
         return try {
             val timestamp = bookingTimestamp ?: Timestamp.now()
             val date = java.text.SimpleDateFormat("dd MMM yyyy", java.util.Locale.getDefault())

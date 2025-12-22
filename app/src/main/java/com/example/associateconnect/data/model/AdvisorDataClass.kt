@@ -139,6 +139,16 @@ data class TimeInfo(
     val lastLogin: Timestamp = Timestamp.now()
 ) : Parcelable
 
+// 🔹 11. Earnings & Financial Stats
+@Parcelize
+data class EarningsInfo(
+    val totalLifetimeEarnings: Double = 0.0,
+    val todayEarnings: Double = 0.0,
+    val thisWeekEarnings: Double = 0.0,
+    val thisMonthEarnings: Double = 0.0,
+    val pendingBalance: Double = 0.0
+) : Parcelable
+
 // 🚀 Final Advisor Data Class (MINIMUM NODES)
 @Parcelize
 data class AdvisorDataClass(
@@ -151,7 +161,8 @@ data class AdvisorDataClass(
     val systemInfo: SystemInfo = SystemInfo(),
     val performanceInfo: PerformanceInfo = PerformanceInfo(),
     val resources: Resources = Resources(),
-    val timeInfo: TimeInfo = TimeInfo()
+    val timeInfo: TimeInfo = TimeInfo(),
+    val earningsInfo: EarningsInfo = EarningsInfo()
 ) : Parcelable {
     // Get full professional title
     fun getProfessionalTitle(): String {

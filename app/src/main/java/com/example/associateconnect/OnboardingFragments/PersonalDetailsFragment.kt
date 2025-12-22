@@ -37,6 +37,7 @@ class PersonalDetailsFragment : Fragment() {
     }
 
     private fun setupMobileNumberField() {
+        // Disabled by default, will enable in preFillData if empty
         binding.etPhone.isEnabled = false
         binding.etPhone.isFocusable = false
         binding.etPhone.isClickable = false
@@ -71,8 +72,20 @@ class PersonalDetailsFragment : Fragment() {
             }
         }
 
-        if (binding.etPhone.text.isNullOrEmpty() && data.basicInfo.phoneNumber.isNotEmpty()) {
-            binding.etPhone.setText(data.basicInfo.phoneNumber)
+        if (binding.etPhone.text.isNullOrEmpty()) {
+            if (data.basicInfo.phoneNumber.isNotEmpty()) {
+                binding.etPhone.setText(data.basicInfo.phoneNumber)
+                // Keep disabled
+            } else {
+                // Phone number missing, allow user to enter
+                binding.etPhone.isEnabled = true
+                binding.etPhone.isFocusable = true
+                binding.etPhone.isFocusableInTouchMode = true
+                binding.etPhone.isClickable = true
+                binding.etPhone.alpha = 1.0f
+                binding.tilPhone.hint = "Enter Mobile Number"
+                binding.tilPhone.boxBackgroundColor = android.graphics.Color.TRANSPARENT
+            }
         }
     }
 

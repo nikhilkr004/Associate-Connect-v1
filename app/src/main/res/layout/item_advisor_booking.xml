@@ -105,13 +105,16 @@
 
         <TextView
             android:id="@+id/tvBookingType"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:text="Online"
             android:textSize="14sp"
             android:textColor="@color/green"
             android:textStyle="bold"
+            android:maxLines="1"
+            android:ellipsize="end"
             app:layout_constraintStart_toEndOf="@+id/tvAppointmentTypeLabel"
+            app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintBottom_toBottomOf="@+id/tvAppointmentTypeLabel" />
 
         <!-- Symptoms / Reason -->

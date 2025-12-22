@@ -26,6 +26,7 @@
     <!-- Permissions -->
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     
     <application
         android:allowBackup="true"
@@ -45,6 +46,13 @@
             android:exported="false"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:hardwareAccelerated="true"  />
+            
+        <activity
+            android:name=".ui.activity.AdvisorAudioCallActivity"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.AppCompat.NoActionBar"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden"/>
         
         <activity
             android:name=".ui.activity.AdvisorOnboardingActivity"
@@ -61,11 +69,23 @@
         <activity
             android:name=".ui.activity.PhoneNumberActivity"
             android:exported="false" />
+            
+        <activity
+            android:name=".ui.activity.NotificationActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.AppCompat.Light.NoActionBar"/>
         
         <activity
             android:name=".ui.activity.BookingSummaryActivity"
             android:exported="false"
             android:screenOrientation="portrait"/>
+            
+        <activity
+            android:name=".ui.activity.WalletActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.AppCompat.Light.NoActionBar"/>
         
         <activity
             android:name=".ui.activity.SplashScreenActivity"

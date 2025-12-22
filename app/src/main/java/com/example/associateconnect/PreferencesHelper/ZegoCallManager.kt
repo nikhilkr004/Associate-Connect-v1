@@ -31,6 +31,7 @@ class ZegoCallManager(
         fun onRoomStateChanged(roomID: String, reason: ZegoRoomStateChangedReason, errorCode: Int, extendedData: JSONObject)
         fun onRoomUserUpdate(roomID: String, updateType: ZegoUpdateType, userList: ArrayList<ZegoUser>)
         fun onRemoteCameraStateUpdate(streamID: String, state: ZegoPlayerState, errorCode: Int, extendedData: JSONObject)
+        fun onRoomStreamUpdate(roomID: String, updateType: ZegoUpdateType, streamList: ArrayList<im.zego.zegoexpress.entity.ZegoStream>, extendedData: JSONObject)
     }
 
     fun initializeEngine(appID: Long, appSign: String): Boolean {
@@ -102,6 +103,10 @@ class ZegoCallManager(
         engine?.muteMicrophone(mute)
     }
 
+    fun setSpeaker(enable: Boolean) {
+        engine?.setAudioRouteToSpeaker(enable)
+    }
+
     fun enableCamera(enable: Boolean) {
         engine?.enableCamera(enable)
     }
@@ -128,6 +133,14 @@ class ZegoCallManager(
         engine = null
     }
 
+    fun startPlayingAudio(streamID: String) {
+        // Play audio only (no canvas needed)
+        val canvas: ZegoCanvas? = null
+        engine?.startPlayingStream(streamID, canvas)
+    }
+
+
+
     private val eventHandler = object : IZegoEventHandler() {
         override fun onRoomStateChanged(
             roomID: String?,
@@ -147,6 +160,17 @@ class ZegoCallManager(
         ) {
             if (roomID != null && updateType != null && userList != null) {
                 listener.onRoomUserUpdate(roomID, updateType, userList)
+            }
+        }
+        
+        override fun onRoomStreamUpdate(
+            roomID: String?,
+            updateType: ZegoUpdateType?,
+            streamList: ArrayList<im.zego.zegoexpress.entity.ZegoStream>?,
+            extendedData: JSONObject?
+        ) {
+             if (roomID != null && updateType != null && streamList != null && extendedData != null) {
+                listener.onRoomStreamUpdate(roomID, updateType, streamList, extendedData)
             }
         }
         

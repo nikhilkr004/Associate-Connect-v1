@@ -64,6 +64,7 @@ class AdvisorVideoCallActivity : AppCompatActivity(), ZegoCallManager.ZegoEventL
     private var dX = 0f
     private var dY = 0f
     private var lastAction = 0
+    private var callType: String = "VIDEO" // Default to VIDEO
 
     // Modern permission request
     private val requestPermissionLauncher = registerForActivityResult(
@@ -98,6 +99,7 @@ class AdvisorVideoCallActivity : AppCompatActivity(), ZegoCallManager.ZegoEventL
         currentCallId = intent.getStringExtra("CALL_ID") ?: ""
         val bookingRequestId = intent.getStringExtra("BOOKING_REQUEST_ID") ?: ""
         channelName = intent.getStringExtra("CHANNEL_NAME") ?: AppConstants.DEFAULT_CHANNEL_NAME
+        callType = intent.getStringExtra("CALL_TYPE") ?: "VIDEO"
 
         if (currentCallId.isEmpty()) {
             Toast.makeText(this, "Call ID not found", Toast.LENGTH_SHORT).show()
@@ -120,20 +122,46 @@ class AdvisorVideoCallActivity : AppCompatActivity(), ZegoCallManager.ZegoEventL
 //        binding.tvEarningInfo.text = "Earning: ₹60 per minute - Timer will start when user joins"
         binding.tvConnectionStatus.text = "Initializing..."
 
-        // Set initial button states
-        // binding.btnMute.setBackgroundColor(Color.parseColor("#4CAF50"))
-        // binding.btnVideoToggle.setBackgroundColor(Color.parseColor("#4CAF50"))
-
         // Make only local video visible initially
         binding.localVideoView.visibility = View.VISIBLE
         binding.remoteVideoView.visibility = View.GONE // Hide until user joins
 
-        // Hide profile image initially
+        // Hide profile image initially (Remote)
         binding.ivUserProfile.visibility = View.GONE
+        
+        // Hide local profile image initially
+        binding.ivLocalProfile.visibility = View.GONE
+
+        // VIDEO Call Mode Default
+        binding.localVideoView.visibility = View.VISIBLE
+        binding.remoteVideoView.visibility = View.GONE
+        
+        binding.btnVideoToggle.visibility = View.VISIBLE
+        binding.btnSwitchCamera.visibility = View.VISIBLE
     }
 
     private fun setupProfileImageView() {
         binding.ivUserProfile.visibility = View.GONE
+    }
+
+    private fun fetchAdvisorProfileImage() {
+        val advisorId = auth.currentUser?.uid ?: return
+        db.collection("advisors").document(advisorId).get()
+            .addOnSuccessListener { document ->
+                if (document.exists()) {
+                    // Try both common field names
+                    val profileImageUrl = document.getString("profileimage") ?: document.getString("profilePhotoUrl")
+                    if (!profileImageUrl.isNullOrEmpty()) {
+                        Glide.with(this)
+                            .load(profileImageUrl)
+                            .placeholder(R.drawable.user)
+                            .into(binding.ivLocalProfile)
+                    }
+                }
+            }
+            .addOnFailureListener { e ->
+                Log.e("AdvisorCall", "Failed to fetch advisor profile: ${e.message}")
+            }
     }
 
     private fun checkPermissionsAndInitialize() {
@@ -149,11 +177,20 @@ class AdvisorVideoCallActivity : AppCompatActivity(), ZegoCallManager.ZegoEventL
         Log.d("AdvisorCall", "Initializing Zego with App ID: ${AppConstants.ZEGO_APP_ID}")
         Log.d("AdvisorCall", "Joining room: $channelName")
 
+
+
         try {
             zegoManager = ZegoCallManager(this, this)
             val initialized = zegoManager.initializeEngine(AppConstants.ZEGO_APP_ID, AppConstants.ZEGO_APP_SIGN)
 
             if (initialized) {
+                // Configure for Audio or Video
+                if (callType == "AUDIO") {
+                     zegoManager.enableCamera(false)
+                } else {
+                     zegoManager.enableCamera(true)
+                }
+
                 updateConnectionStatus("Setting up video...")
                 Log.d("AdvisorCall", "Zego engine initialized successfully")
 
@@ -288,6 +325,10 @@ class AdvisorVideoCallActivity : AppCompatActivity(), ZegoCallManager.ZegoEventL
 
         binding.btnVideoToggle.setOnClickListener {
             toggleVideo()
+        }
+
+        if (callType == "AUDIO") {
+             binding.btnVideoToggle.visibility = View.GONE
         }
 
         binding.btnSwitchCamera.setOnClickListener {
@@ -465,10 +506,12 @@ class AdvisorVideoCallActivity : AppCompatActivity(), ZegoCallManager.ZegoEventL
             
         // 🔥 Update Booking Status
         val bookingRequestId = intent.getStringExtra("BOOKING_REQUEST_ID") ?: ""
+        val bookingCategory = intent.getStringExtra("BOOKING_CATEGORY") ?: "Instant"
         if (bookingRequestId.isNotEmpty()) {
              val bookingRepository = com.example.associateconnect.data.repository.BookingRepository()
              lifecycleScope.launch {
-                 bookingRepository.markBookingAsCompleted(bookingRequestId, elapsedSeconds)
+                 val isInstant = bookingCategory == "Instant"
+                 bookingRepository.markBookingAsCompleted(bookingRequestId, elapsedSeconds, isInstant)
                  Log.d("AdvisorCall", "Booking marked as completed: $bookingRequestId")
              }
         }
@@ -510,20 +553,6 @@ class AdvisorVideoCallActivity : AppCompatActivity(), ZegoCallManager.ZegoEventL
                     binding.tvUserInfo.text = "In call with: $userName"
                     binding.remoteVideoView.visibility = View.VISIBLE
                     
-                    // Start playing remote stream
-                    // Note: Zego usually triggers onRoomStreamUpdate for streams, 
-                    // but for 1-on-1 we can assume streamID is user ID based or wait for stream update.
-                    // However, Zego Express usually requires onRoomStreamUpdate to know stream ID.
-                    // BUT, if we use standard stream ID format "stream_" + userID, we can guess it.
-                    // Better practice: Implement onRoomStreamUpdate. 
-                    // For now, let's try to play stream assuming standard naming or wait for stream update?
-                    // Let's rely on onRoomStreamUpdate which I missed in the interface.
-                    // Wait, I didn't add onRoomStreamUpdate to the interface.
-                    // Let's fix this by assuming stream ID = "stream_" + user.userID as set in joinRoom.
-                    
-                    val streamID = "stream_${user.userID}"
-                    remoteView = zegoManager.setupRemoteVideo(binding.remoteVideoView, streamID)
-                    
                     startCallTimer()
                     Toast.makeText(this, "User joined! Timer started.", Toast.LENGTH_SHORT).show()
                 }
@@ -537,6 +566,33 @@ class AdvisorVideoCallActivity : AppCompatActivity(), ZegoCallManager.ZegoEventL
                     Handler(Looper.getMainLooper()).postDelayed({
                         actuallyEndCall()
                     }, 2000)
+                }
+            }
+        }
+    }
+
+    override fun onRoomStreamUpdate(
+        roomID: String,
+        updateType: ZegoUpdateType,
+        streamList: ArrayList<im.zego.zegoexpress.entity.ZegoStream>,
+        extendedData: JSONObject
+    ) {
+        runOnUiThread {
+            if (updateType == ZegoUpdateType.ADD) {
+                for (stream in streamList) {
+                    Log.d("AdvisorCall", "Stream added: ${stream.streamID}")
+                    // Play the stream
+                    remoteView = zegoManager.setupRemoteVideo(binding.remoteVideoView, stream.streamID)
+                    
+                    // Ensure remote view is visible
+                    binding.remoteVideoView.visibility = View.VISIBLE
+                    binding.ivUserProfile.visibility = View.GONE
+                }
+            } else if (updateType == ZegoUpdateType.DELETE) {
+                for (stream in streamList) {
+                    Log.d("AdvisorCall", "Stream deleted: ${stream.streamID}")
+                    // Stop playing is handled by Zego internally usually when stream stops, or we can explicitly stop/remove view
+                    // For now, let's just update UI
                 }
             }
         }

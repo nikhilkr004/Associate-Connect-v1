@@ -33,6 +33,16 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent" />
 
+        <de.hdodenhof.circleimageview.CircleImageView
+            android:id="@+id/ivLocalProfile"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:padding="2dp"
+            android:src="@drawable/user"
+            android:visibility="gone"
+            app:civ_border_width="2dp"
+            app:civ_border_color="@color/white" />
+
 
     </RelativeLayout>
 

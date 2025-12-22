@@ -182,6 +182,8 @@ class AdvisorRepository {
                 lastLogin = getTimestampOrLong(document, "timeInfo.lastLogin") ?: getTimestampOrLong(document, "lastLogin") ?: com.google.firebase.Timestamp.now()
             )
 
+            val earningsInfo = safeGetEarningsInfo(document, "earningsInfo")
+
             com.example.associateconnect.data.model.AdvisorDataClass(
                 basicInfo = basicInfo,
                 professionalInfo = professionalInfo,
@@ -192,7 +194,8 @@ class AdvisorRepository {
                 systemInfo = systemInfo,
                 performanceInfo = performanceInfo,
                 resources = resources,
-                timeInfo = timeInfo
+                timeInfo = timeInfo,
+                earningsInfo = earningsInfo
             )
         } catch (e: Exception) {
             e.printStackTrace()
@@ -337,5 +340,20 @@ class AdvisorRepository {
                 else -> null
             }
         } catch (e: Exception) { null }
+    }
+
+    private fun safeGetEarningsInfo(document: com.google.firebase.firestore.DocumentSnapshot, field: String): com.example.associateconnect.data.model.EarningsInfo {
+        return try {
+            val map = document.get(field) as? Map<String, Any>
+            if (map != null) {
+                com.example.associateconnect.data.model.EarningsInfo(
+                    totalLifetimeEarnings = (map["totalLifetimeEarnings"] as? Number)?.toDouble() ?: 0.0,
+                    todayEarnings = (map["todayEarnings"] as? Number)?.toDouble() ?: 0.0,
+                    thisWeekEarnings = (map["thisWeekEarnings"] as? Number)?.toDouble() ?: 0.0,
+                    thisMonthEarnings = (map["thisMonthEarnings"] as? Number)?.toDouble() ?: 0.0,
+                    pendingBalance = (map["pendingBalance"] as? Number)?.toDouble() ?: 0.0
+                )
+            } else com.example.associateconnect.data.model.EarningsInfo()
+        } catch (e: Exception) { com.example.associateconnect.data.model.EarningsInfo() }
     }
 }
