@@ -54,13 +54,26 @@ class ProfileViewModel(
 
     fun uploadProfileImage(uri: Uri) {
         val userId = auth.currentUser?.uid ?: return
-        _advisorData.value = Resource.Loading() // Show loading while uploading? Or separate state?
         
-        storageRepository.uploadFile(uri, "image") { url ->
-            if (url != null) {
-                updateProfileImageUrl(url)
-            } else {
-                 _advisorData.postValue(Resource.Error("Image upload failed"))
+        viewModelScope.launch {
+            try {
+                _advisorData.value = Resource.Loading()
+                
+                android.util.Log.d("ProfileViewModel", "🔄 Starting profile image upload for user: $userId")
+                
+                // Upload to correct path: advisors/{userId}/profile.jpg
+                val result = storageRepository.uploadAdvisorProfileImage(userId, uri)
+                
+                if (result is Resource.Success && result.data != null) {
+                    android.util.Log.d("ProfileViewModel", "✅ Upload successful, URL: ${result.data}")
+                    updateProfileImageUrl(result.data)
+                } else {
+                    android.util.Log.e("ProfileViewModel", "❌ Upload failed: $result")
+                    _advisorData.postValue(Resource.Error("Image upload failed"))
+                }
+            } catch (e: Exception) {
+                android.util.Log.e("ProfileViewModel", "❌ Upload exception: ${e.message}", e)
+                _advisorData.postValue(Resource.Error("Image upload failed: ${e.message}"))
             }
         }
     }
@@ -69,6 +82,8 @@ class ProfileViewModel(
         val userId = auth.currentUser?.uid ?: return
         val current = _advisorData.value?.data ?: return
 
+        android.util.Log.d("ProfileViewModel", "📝 Updating profile image URL in Firestore")
+        
         // Update local object and sync to Firestore
         val updatedBasicInfo = current.basicInfo.copy(profileImage = url)
         val updatedAdvisor = current.copy(basicInfo = updatedBasicInfo)

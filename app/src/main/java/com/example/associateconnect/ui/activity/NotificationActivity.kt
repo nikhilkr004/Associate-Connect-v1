@@ -57,6 +57,8 @@ class NotificationActivity : AppCompatActivity() {
     }
     
     private fun loadNotifications() {
+        android.util.Log.d("NotificationActivity", "🔄 Loading notifications...")
+        
         // Show loading
         binding.progressBar?.visibility = View.VISIBLE
         binding.tvEmptyState?.visibility = View.GONE
@@ -65,17 +67,22 @@ class NotificationActivity : AppCompatActivity() {
             try {
                 val notifications = repository.getAdvisorNotifications()
                 
+                android.util.Log.d("NotificationActivity", "📬 Received ${notifications.size} notifications")
+                
                 binding.progressBar?.visibility = View.GONE
                 
                 if (notifications.isEmpty()) {
+                    android.util.Log.w("NotificationActivity", "⚠️ No notifications to display")
                     // Show empty state
                     binding.tvEmptyState?.visibility = View.VISIBLE
                     binding.tvEmptyState?.text = "No notifications yet"
                 } else {
+                    android.util.Log.d("NotificationActivity", "✅ Updating adapter with notifications")
                     binding.tvEmptyState?.visibility = View.GONE
                     adapter.updateList(notifications)
                 }
             } catch (e: Exception) {
+                android.util.Log.e("NotificationActivity", "❌ Error loading notifications: ${e.message}", e)
                 binding.progressBar?.visibility = View.GONE
                 com.example.associateconnect.DialogUtils.showStatusDialog(
                     this@NotificationActivity,

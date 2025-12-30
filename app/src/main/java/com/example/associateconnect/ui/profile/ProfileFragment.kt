@@ -14,7 +14,9 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import com.bumptech.glide.Glide
 import com.example.associateconnect.R
+import com.example.associateconnect.databinding.ActivityTermsConditionsBinding
 import com.example.associateconnect.databinding.FragmentProfileBinding
+import com.example.associateconnect.ui.activity.TermsConditionsActivity
 import com.example.associateconnect.utils.Resource
 import com.google.firebase.auth.FirebaseAuth
 
@@ -26,12 +28,21 @@ class ProfileFragment : Fragment() {
     private lateinit var viewModel: ProfileViewModel
 
     private val pickImageLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        android.util.Log.d("ProfileFragment", "📸 Image picker result: ${result.resultCode}")
+        
         if (result.resultCode == Activity.RESULT_OK) {
             val data: Intent? = result.data
             val imageUri: Uri? = data?.data
+            
             if (imageUri != null) {
+                android.util.Log.d("ProfileFragment", "✅ Image URI received: $imageUri")
                 viewModel.uploadProfileImage(imageUri)
+            } else {
+                android.util.Log.e("ProfileFragment", "❌ Image URI is null")
+                Toast.makeText(requireContext(), "Failed to get image", Toast.LENGTH_SHORT).show()
             }
+        } else {
+            android.util.Log.w("ProfileFragment", "⚠️ Image picker cancelled or failed")
         }
     }
 
@@ -66,8 +77,8 @@ class ProfileFragment : Fragment() {
         
         // Account Settings
         binding.btnAccountSettings.setOnClickListener {
-            Toast.makeText(requireContext(), "Account Settings", Toast.LENGTH_SHORT).show()
-            // Navigate to Account Settings
+            val intent = Intent(requireContext(), com.example.associateconnect.ui.activity.AdvisorOnboardingActivity::class.java)
+            startActivity(intent)
         }
         
         // Payment Method
@@ -117,15 +128,23 @@ class ProfileFragment : Fragment() {
             Toast.makeText(requireContext(), if (isChecked) "Light Mode Enabled" else "Light Mode Disabled", Toast.LENGTH_SHORT).show()
             // You can implement actual theme change here
         }
+        
+        // Terms & Conditions
+        binding.termAndCondition.setOnClickListener {
+            val intent = Intent(requireContext(), TermsConditionsActivity::class.java)
+            startActivity(intent)
+        }
     }
 
     private fun observeViewModel() {
         viewModel.advisorData.observe(viewLifecycleOwner) { resource ->
             when (resource) {
                 is Resource.Loading -> {
+                    android.util.Log.d("ProfileFragment", "🔄 Loading state...")
                     // Show loading if needed
                 }
                 is Resource.Success -> {
+                    android.util.Log.d("ProfileFragment", "✅ Success state")
                     resource.data?.let { advisor ->
                         // Update Name
                         binding.tvName.text = advisor.basicInfo.name.ifEmpty { "Advisor Name" }
@@ -135,15 +154,20 @@ class ProfileFragment : Fragment() {
                         
                         // Update Profile Image
                         if (advisor.basicInfo.profileImage.isNotEmpty()) {
+                            android.util.Log.d("ProfileFragment", "🖼️ Loading profile image: ${advisor.basicInfo.profileImage}")
                             Glide.with(requireContext())
                                 .load(advisor.basicInfo.profileImage)
                                 .placeholder(R.drawable.user)
                                 .into(binding.ivProfileImage)
+                            
+                            // Show success toast if image was just uploaded
+                            Toast.makeText(requireContext(), "Profile image updated!", Toast.LENGTH_SHORT).show()
                         }
                     }
                 }
                 is Resource.Error -> {
-                    Toast.makeText(requireContext(), "Error loading profile", Toast.LENGTH_SHORT).show()
+                    android.util.Log.e("ProfileFragment", "❌ Error: ${resource.message}")
+                    Toast.makeText(requireContext(), "Error: ${resource.message}", Toast.LENGTH_SHORT).show()
                 }
             }
         }

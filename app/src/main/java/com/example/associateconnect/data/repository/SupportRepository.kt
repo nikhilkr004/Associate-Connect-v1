@@ -21,10 +21,21 @@ class SupportRepository {
         
         photoUris.forEachIndexed { index, uri ->
             try {
+                // Compress image before upload
+                val compressedUri = com.example.associateconnect.utils.ImageCompressor.compressImage(
+                    context = com.example.associateconnect.MyApplication.applicationContext(),
+                    imageUri = uri,
+                    maxWidth = 1024,
+                    maxHeight = 1024,
+                    quality = 80
+                )
+                
+                val uploadUri = compressedUri ?: uri
+                
                 val fileName = "support_${UUID.randomUUID()}.jpg"
                 val storageRef = storage.reference.child("support_tickets/${auth.currentUser?.uid}/$fileName")
                 
-                storageRef.putFile(uri).await()
+                storageRef.putFile(uploadUri).await()
                 val downloadUrl = storageRef.downloadUrl.await()
                 photoUrls.add(downloadUrl.toString())
                 

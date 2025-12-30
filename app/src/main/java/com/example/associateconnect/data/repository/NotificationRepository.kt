@@ -17,7 +17,13 @@ class NotificationRepository {
      */
     suspend fun getAdvisorNotifications(): List<NotificationItem> {
         return try {
-            val currentUser = auth.currentUser ?: return emptyList()
+            val currentUser = auth.currentUser
+            if (currentUser == null) {
+                Log.e("NotificationRepo", "❌ User not logged in")
+                return emptyList()
+            }
+            
+            Log.d("NotificationRepo", "🔍 Fetching notifications for advisorId: ${currentUser.uid}")
             
             val snapshot = db.collection("notifications")
                 .whereEqualTo("advisorId", currentUser.uid)
@@ -26,8 +32,16 @@ class NotificationRepository {
                 .get()
                 .await()
             
-            snapshot.documents.mapNotNull { doc ->
+            Log.d("NotificationRepo", "📦 Firestore returned ${snapshot.documents.size} documents")
+            
+            if (snapshot.isEmpty) {
+                Log.w("NotificationRepo", "⚠️ No notifications found for advisorId: ${currentUser.uid}")
+                return emptyList()
+            }
+            
+            val notifications = snapshot.documents.mapNotNull { doc ->
                 try {
+                    Log.d("NotificationRepo", "📄 Processing doc: ${doc.id}, data: ${doc.data}")
                     NotificationItem(
                         id = doc.id,
                         title = doc.getString("title") ?: "",
@@ -38,12 +52,15 @@ class NotificationRepository {
                         profileImage = doc.getString("profileImage") ?: ""
                     )
                 } catch (e: Exception) {
-                    Log.e("NotificationRepo", "Error parsing notification: ${e.message}")
+                    Log.e("NotificationRepo", "❌ Error parsing notification: ${e.message}")
                     null
                 }
             }.sortedByDescending { it.timestamp }
+            
+            Log.d("NotificationRepo", "✅ Successfully parsed ${notifications.size} notifications")
+            notifications
         } catch (e: Exception) {
-            Log.e("NotificationRepo", "Failed to fetch notifications: ${e.message}")
+            Log.e("NotificationRepo", "❌ Failed to fetch notifications: ${e.message}", e)
             emptyList()
         }
     }

@@ -45,8 +45,11 @@ class NotificationAdapter(
 
     override fun getItemCount() = notifications.size
     
+    
     fun updateList(newList: List<NotificationItem>) {
+        android.util.Log.d("NotificationAdapter", "📝 Updating adapter with ${newList.size} notifications")
         notifications = newList
         notifyDataSetChanged()
+        android.util.Log.d("NotificationAdapter", "✅ Adapter updated, itemCount: ${notifications.size}")
     }
 }
