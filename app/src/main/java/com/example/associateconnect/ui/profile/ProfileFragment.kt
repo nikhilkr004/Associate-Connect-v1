@@ -4,21 +4,19 @@ import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
-import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import com.bumptech.glide.Glide
-import com.example.associateconnect.data.model.AdvisorDataClass
 import com.example.associateconnect.R
 import com.example.associateconnect.databinding.FragmentProfileBinding
 import com.example.associateconnect.utils.Resource
-import com.google.android.material.chip.Chip
-import java.util.UUID
+import com.google.firebase.auth.FirebaseAuth
 
 class ProfileFragment : Fragment() {
 
@@ -26,7 +24,6 @@ class ProfileFragment : Fragment() {
     private val binding get() = _binding!!
     
     private lateinit var viewModel: ProfileViewModel
-    private var currentAdvisor: AdvisorDataClass? = null
 
     private val pickImageLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == Activity.RESULT_OK) {
@@ -49,7 +46,6 @@ class ProfileFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         
-        // Initialize ViewModel with Factory to pass Application context
         val factory = ProfileViewModelFactory(requireActivity().application)
         viewModel = ViewModelProvider(this, factory)[ProfileViewModel::class.java]
 
@@ -58,17 +54,68 @@ class ProfileFragment : Fragment() {
     }
 
     private fun setupClickListeners() {
+        // Edit Profile Image
         binding.ivEditImage.setOnClickListener {
             openImagePicker()
         }
         
-        binding.btnEditProfile.setOnClickListener {
-            Toast.makeText(requireContext(), "Edit Profile Clicked", Toast.LENGTH_SHORT).show()
-            // Navigate to Edit Profile Activity/Fragment
-        }
-
+        // Share Profile
         binding.btnShare.setOnClickListener {
             shareProfile()
+        }
+        
+        // Account Settings
+        binding.btnAccountSettings.setOnClickListener {
+            Toast.makeText(requireContext(), "Account Settings", Toast.LENGTH_SHORT).show()
+            // Navigate to Account Settings
+        }
+        
+        // Payment Method
+        binding.btnPaymentMethod.setOnClickListener {
+            // Navigate to Wallet Activity
+            val intent = Intent(requireContext(), com.example.associateconnect.ui.activity.WalletActivity::class.java)
+            startActivity(intent)
+        }
+        
+        // Medical History
+        binding.btnMedicalHistory.setOnClickListener {
+            Toast.makeText(requireContext(), "Medical History", Toast.LENGTH_SHORT).show()
+            // Navigate to Medical History
+        }
+        
+        // Care Coordination
+        binding.btnCareCoordination.setOnClickListener {
+            Toast.makeText(requireContext(), "Care Coordination", Toast.LENGTH_SHORT).show()
+            // Navigate to Care Coordination
+        }
+        
+        // Favorite Doctors
+        binding.btnFavoriteDoctors.setOnClickListener {
+            Toast.makeText(requireContext(), "Favorite Doctors", Toast.LENGTH_SHORT).show()
+            // Navigate to Favorite Doctors
+        }
+        
+        
+        // Help & Support
+        binding.btnHelpSupport.setOnClickListener {
+            val intent = Intent(requireContext(), com.example.associateconnect.ui.helpsupport.HelpSupportActivity::class.java)
+            startActivity(intent)
+        }
+        
+        // Logout
+        binding.btnLogout.setOnClickListener {
+            showLogoutDialog()
+        }
+        
+        // Light Mood Switch
+        val sharedPrefs = requireContext().getSharedPreferences("AppPreferences", android.content.Context.MODE_PRIVATE)
+        val isLightMode = sharedPrefs.getBoolean("light_mode", false)
+        binding.switchLightMood.isChecked = isLightMode
+        
+        binding.switchLightMood.setOnCheckedChangeListener { _, isChecked ->
+            sharedPrefs.edit().putBoolean("light_mode", isChecked).apply()
+            Toast.makeText(requireContext(), if (isChecked) "Light Mode Enabled" else "Light Mode Disabled", Toast.LENGTH_SHORT).show()
+            // You can implement actual theme change here
         }
     }
 
@@ -76,120 +123,30 @@ class ProfileFragment : Fragment() {
         viewModel.advisorData.observe(viewLifecycleOwner) { resource ->
             when (resource) {
                 is Resource.Loading -> {
-                     // Optionally show loading indicator
+                    // Show loading if needed
                 }
                 is Resource.Success -> {
-                    currentAdvisor = resource.data
-                    resource.data?.let { updateUI(it) }
+                    resource.data?.let { advisor ->
+                        // Update Name
+                        binding.tvName.text = advisor.basicInfo.name.ifEmpty { "Advisor Name" }
+                        
+                        // Update Email
+                        binding.tvEmail.text = advisor.basicInfo.email.ifEmpty { "email@example.com" }
+                        
+                        // Update Profile Image
+                        if (advisor.basicInfo.profileImage.isNotEmpty()) {
+                            Glide.with(requireContext())
+                                .load(advisor.basicInfo.profileImage)
+                                .placeholder(R.drawable.user)
+                                .into(binding.ivProfileImage)
+                        }
+                    }
                 }
                 is Resource.Error -> {
-//                    Toast.makeText(requireContext(), resource.message, Toast.LENGTH_SHORT).show()
+                    Toast.makeText(requireContext(), "Error loading profile", Toast.LENGTH_SHORT).show()
                 }
             }
         }
-    }
-
-    private fun updateUI(advisor: AdvisorDataClass) {
-        binding.apply {
-            tvName.text = advisor.basicInfo.name.ifEmpty { "Advisor Name" }
-            tvDesignation.text = if (advisor.professionalInfo.designation.isNotEmpty()) advisor.professionalInfo.designation else "Professional Advisor"
-            
-            // Bio
-            tvBio.text = if (advisor.professionalInfo.bio.isNotEmpty()) advisor.professionalInfo.bio else "No bio available. Add a bio to let students know more about you."
-
-            // Stats
-            tvRating.text = String.format("%.1f", advisor.performanceInfo.rating)
-            tvSessions.text = advisor.performanceInfo.totalStudentsAdvised.toString() // Using totalStudentsAdvised as proxy for sessions/credits
-            tvStudents.text = advisor.performanceInfo.reviewCount.toString() // Using reviewCount or connections
-
-            // Profile Image
-            if (advisor.basicInfo.profileImage.isNotEmpty()) {
-                Glide.with(requireContext())
-                    .load(advisor.basicInfo.profileImage)
-                    .placeholder(R.drawable.user)
-                    .into(ivProfileImage)
-            }
-
-            // Expertise Chips
-            chipGroupExpertise.removeAllViews()
-            advisor.professionalInfo.specializations.forEach { specialization ->
-                val chip = Chip(requireContext()).apply {
-                    text = specialization
-                    setChipBackgroundColorResource(R.color.light_gray)
-                    setTextColor(resources.getColor(R.color.black, null))
-                }
-                chipGroupExpertise.addView(chip)
-            }
-            
-            if (advisor.professionalInfo.specializations.isEmpty()) {
-                val chip = Chip(requireContext()).apply {
-                    text = "No Specializations Added"
-                }
-                chipGroupExpertise.addView(chip)
-            }
-
-            // Clear previous details to avoid duplication if called multiple times
-            personalDetails.removeAllViews()
-            professionalDetails.removeAllViews()
-
-            // Personal Details
-            addDetailItem(personalDetails, "Name", advisor.basicInfo.name)
-            addDetailItem(personalDetails, "Email", advisor.basicInfo.email)
-            addDetailItem(personalDetails, "Phone", advisor.basicInfo.phoneNumber)
-            addDetailItem(personalDetails, "City", advisor.basicInfo.city)
-            addDetailItem(personalDetails, "Gender", advisor.basicInfo.gender)
-
-            // Professional Details
-            addDetailItem(professionalDetails, "Designation", advisor.professionalInfo.designation)
-            addDetailItem(professionalDetails, "Department", advisor.professionalInfo.department)
-            addDetailItem(professionalDetails, "Employee ID", advisor.professionalInfo.employeeId)
-            addDetailItem(professionalDetails, "Experience", "${advisor.professionalInfo.experience} years")
-            addDetailItem(professionalDetails, "Qualification", advisor.educationInfo.highestQualification)
-            addDetailItem(professionalDetails, "University", advisor.educationInfo.university)
-            addDetailItem(professionalDetails, "Bio", advisor.professionalInfo.bio.takeIf { it.isNotEmpty() } ?: "Not provided")
-        }
-    }
-
-    private fun addDetailItem(container: android.widget.LinearLayout, label: String, value: String) {
-        if (value.isEmpty()) return
-
-        val context = requireContext()
-        val itemLayout = android.widget.LinearLayout(context).apply {
-            orientation = android.widget.LinearLayout.HORIZONTAL
-            layoutParams = android.widget.LinearLayout.LayoutParams(
-                android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
-                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply {
-                setMargins(0, 0, 0, 16) // Bottom margin
-            }
-        }
-
-        val labelView = android.widget.TextView(context).apply {
-            text = label
-            textSize = 12f // sp
-            setTextColor(androidx.core.content.ContextCompat.getColor(context, R.color.dark_gray))
-            layoutParams = android.widget.LinearLayout.LayoutParams(
-                0,
-                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT,
-                1f // Weight
-            )
-        }
-
-        val valueView = android.widget.TextView(context).apply {
-            text = value
-            textSize = 14f // sp
-            setTextColor(androidx.core.content.ContextCompat.getColor(context, R.color.black))
-            setTypeface(null, android.graphics.Typeface.BOLD)
-            layoutParams = android.widget.LinearLayout.LayoutParams(
-                0,
-                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT,
-                2f // Weight
-            )
-        }
-
-        itemLayout.addView(labelView)
-        itemLayout.addView(valueView)
-        container.addView(itemLayout)
     }
 
     private fun openImagePicker() {
@@ -200,11 +157,39 @@ class ProfileFragment : Fragment() {
     }
 
     private fun shareProfile() {
-        val shareIntent = Intent(Intent.ACTION_SEND)
-        shareIntent.type = "text/plain"
-        shareIntent.putExtra(Intent.EXTRA_SUBJECT, "Check out my Advisor Profile")
-        shareIntent.putExtra(Intent.EXTRA_TEXT, "Hey, check out my profile on Associate Connect! Name: ${currentAdvisor?.basicInfo?.name}")
-        startActivity(Intent.createChooser(shareIntent, "Share via"))
+        val currentUserId = FirebaseAuth.getInstance().currentUser?.uid
+        if (currentUserId != null) {
+            val profileLink = "https://associateconnect.com/advisor/$currentUserId"
+            
+            val shareIntent = Intent(Intent.ACTION_SEND)
+            shareIntent.type = "text/plain"
+            shareIntent.putExtra(Intent.EXTRA_SUBJECT, "Check out my Advisor Profile")
+            shareIntent.putExtra(Intent.EXTRA_TEXT, "Hey, check out my profile on Associate Connect!\n\n$profileLink")
+            startActivity(Intent.createChooser(shareIntent, "Share via"))
+        } else {
+            Toast.makeText(requireContext(), "Error: Could not get profile link", Toast.LENGTH_SHORT).show()
+        }
+    }
+    
+    private fun showLogoutDialog() {
+        AlertDialog.Builder(requireContext())
+            .setTitle("Logout")
+            .setMessage("Are you sure you want to logout?")
+            .setPositiveButton("Yes") { _, _ ->
+                performLogout()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+    
+    private fun performLogout() {
+        FirebaseAuth.getInstance().signOut()
+        
+        // Navigate to Login Activity
+        val intent = Intent(requireContext(), com.example.associateconnect.ui.activity.PhoneNumberActivity::class.java)
+        intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+        startActivity(intent)
+        requireActivity().finish()
     }
 
     override fun onDestroyView() {

@@ -84,7 +84,7 @@ class BookingSummaryActivity : AppCompatActivity() {
                 tvBookingMode.text = if (booking.bookingType == "VIDEO") "Video Call" else "Audio Call"
                 meetingDate.text = booking.bookingDate
                 meetingSlot.text = booking.bookingSlot
-                meetingAgenda.text = booking.purpose.toString()
+                meetingAgenda.text = booking.additionalNotes.toString()
             } else {
                 layoutInstantBooking.visibility = View.VISIBLE
                 layoutScheduleBooking.visibility = View.GONE
@@ -181,7 +181,12 @@ class BookingSummaryActivity : AppCompatActivity() {
                     layoutPendingActions.visibility = View.GONE
                     tvStatusOnly.visibility = View.GONE
                     btnStartCall.visibility = View.VISIBLE
-                    btnStartCall.text = if (booking.bookingType == "VIDEO") "Start Video Call" else "Start Audio Call"
+                    btnStartCall.text = when(booking.bookingType.uppercase()) {
+                         "VIDEO" -> "Start Video Call"
+                         "AUDIO" -> "Start Audio Call"
+                         "CHAT" -> "Start Chat"
+                         else -> "Start Call"
+                    }
                     tvRemainingTime.visibility = View.VISIBLE
                 }
                 "rejected" -> {
@@ -268,10 +273,10 @@ class BookingSummaryActivity : AppCompatActivity() {
 
         viewModel.navigateToCall.observe(this) { callInfo ->
             if (callInfo != null) {
-                val targetActivity = if (booking.bookingType.equals("AUDIO", ignoreCase = true)) {
-                    AdvisorAudioCallActivity::class.java
-                } else {
-                    AdvisorVideoCallActivity::class.java
+                val targetActivity = when {
+                    booking.bookingType.equals("AUDIO", ignoreCase = true) -> AdvisorAudioCallActivity::class.java
+                    booking.bookingType.equals("CHAT", ignoreCase = true) -> com.example.associateconnect.ChatActivity::class.java
+                    else -> AdvisorVideoCallActivity::class.java
                 }
 
                 val intent = Intent(this, targetActivity).apply {

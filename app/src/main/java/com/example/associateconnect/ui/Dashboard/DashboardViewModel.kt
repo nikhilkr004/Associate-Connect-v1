@@ -14,6 +14,13 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import java.util.Calendar
 
+data class ChartData(
+    val labels: List<String>,
+    val videoValues: List<Float>,
+    val audioValues: List<Float>,
+    val chatValues: List<Float>
+)
+
 class DashboardViewModel(
     private val bookingRepository: BookingRepository,
     private val advisorRepository: AdvisorRepository
@@ -35,17 +42,25 @@ class DashboardViewModel(
     val averageRating: LiveData<Double> = _averageRating
 
     // Analytics
-    // Analytics
     private val _filteredEarnings = MutableLiveData<Double>()
     val filteredEarnings: LiveData<Double> = _filteredEarnings
     
-    private val _chartValues = MutableLiveData<List<Float>>()
-    val chartValues: LiveData<List<Float>> = _chartValues
+    // Graph 1: Earnings (Single Line, from Transactions)
+    private val _earningsValues = MutableLiveData<List<Float>>()
+    val earningsValues: LiveData<List<Float>> = _earningsValues
+    
+    // Graph 2: Bookings (3 Lines, from Bookings)
+    private val _bookingChartData = MutableLiveData<ChartData>()
+    val bookingChartData: LiveData<ChartData> = _bookingChartData
     
     private val _chartLabels = MutableLiveData<List<String>>()
     val chartLabels: LiveData<List<String>> = _chartLabels
     
     private var allBookings: List<AdvisorBookingDataClass> = emptyList()
+    private var allTransactions: List<com.example.associateconnect.data.model.TransactionDataClass> = emptyList()
+    
+    // Maintain current filter state
+    private var currentFilter: String = "All Time"
 
     fun monitorDashboardData(advisorId: String) {
         viewModelScope.launch {
@@ -59,16 +74,43 @@ class DashboardViewModel(
             }
         }
 
+        // 🔥 NEW: Monitor Transactions for Accurate Today's Earnings
+        viewModelScope.launch {
+            try {
+                bookingRepository.getTransactionsFlow(advisorId).collectLatest { transactions ->
+                     // Calculate start of today manually to be precise
+                    val cal = java.util.Calendar.getInstance()
+                    cal.set(java.util.Calendar.HOUR_OF_DAY, 0)
+                    cal.set(java.util.Calendar.MINUTE, 0)
+                    cal.set(java.util.Calendar.SECOND, 0)
+                    cal.set(java.util.Calendar.MILLISECOND, 0)
+                    val startOfToday = cal.timeInMillis
+
+                    // Update Graph Source
+                    allTransactions = transactions
+                    updateTimeFilter(currentFilter) // Refresh Graph whenever transactions update
+
+                    val todayCredit = transactions
+                        .filter { it.type == "CREDIT" && it.timestamp.toDate().time >= startOfToday }
+                        .sumOf { it.amount }
+
+                    _todaysEarnings.value = todayCredit
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+
         viewModelScope.launch {
             try {
                 advisorRepository.getAdvisor(advisorId).collectLatest { resource ->
                     if (resource is Resource.Success) {
                         val data = resource.data
                         _averageRating.value = data?.performanceInfo?.rating ?: 0.0
-                        // Earnings are now calculated from Booking List for accuracy
+                        // Use Source of Truth for Lifetime Earning
+                        _lifetimeEarnings.value = data?.earningsInfo?.totalLifetimeEarnings ?: 0.0
                     } else if (resource is Resource.Error) {
                         // Log error
-                        // _lifetimeEarnings.value = 0.0
                     }
                 }
             } catch (e: Exception) {
@@ -78,93 +120,141 @@ class DashboardViewModel(
     }
 
     fun updateTimeFilter(filter: String) {
-        val sdf = java.text.SimpleDateFormat(if (filter == "Year") "MMM" else "dd MMM", java.util.Locale.US)
-        val valuesList = ArrayList<Float>()
+        currentFilter = filter // Update state
+        
+        val pattern = when (filter) {
+            "Year" -> "MMM yyyy"
+            "All Time" -> "dd MMM yy"
+            else -> "dd MMM"
+        }
+        val sdf = java.text.SimpleDateFormat(pattern, java.util.Locale.US)
+        
+        // --- 1. Earnings Logic (Transactions) ---
+        val earningValues = ArrayList<Float>()
         val labelsList = ArrayList<String>()
 
-        if (filter == "7 Days") {
-             // 1. Generate last 7 days keys
-             val map = LinkedHashMap<String, Float>()
-             val cal = java.util.Calendar.getInstance()
-             cal.add(java.util.Calendar.DAY_OF_YEAR, -6) 
-             for(i in 0..6) {
-                 val key = sdf.format(cal.timeInMillis)
-                 map[key] = 0f
-                 cal.add(java.util.Calendar.DAY_OF_YEAR, 1)
-             }
-             
-             // 2. Populate
-             val startTime = java.util.Calendar.getInstance().apply { add(java.util.Calendar.DAY_OF_YEAR, -7) }.timeInMillis
-             val relevant = allBookings.filter { 
-                 it.getBookingTimestampAsLong() >= startTime && 
-                 (it.bookingStatus.equals("completed", true) || it.bookingStatus.equals("ended", true))
-             }
-             
-             relevant.forEach { 
-                 val key = sdf.format(it.getBookingTimestampAsLong())
-                 if (map.containsKey(key)) {
-                     val current = map[key] ?: 0f
-                     map[key] = current + it.sessionAmount.toFloat()
-                 }
-             }
-             
-             map.forEach { (key, value) ->
-                 valuesList.add(value)
-                 labelsList.add(key)
-             }
-             _filteredEarnings.value = relevant.sumOf { it.sessionAmount }
-             
-        } else {
-             val cal = java.util.Calendar.getInstance()
-             val startTime = when (filter) {
-                "Month" -> { cal.add(java.util.Calendar.MONTH, -1); cal.timeInMillis }
-                "Year" -> { cal.add(java.util.Calendar.YEAR, -1); cal.timeInMillis }
-                else -> 0L
-             }
-
-             val filteredBookings = allBookings
-                .filter { 
-                    val ts = it.getBookingTimestampAsLong()
-                    ts >= startTime && (it.bookingStatus.equals("completed", true) || it.bookingStatus.equals("ended", true))
-                }
-                .sortedBy { it.getBookingTimestampAsLong() }
-
-            _filteredEarnings.value = filteredBookings.sumOf { it.sessionAmount }
-            
-            if (filteredBookings.isEmpty()) {
-                 valuesList.add(0f)
-                 labelsList.add(sdf.format(System.currentTimeMillis()))
-            } else {
-                val grouped = filteredBookings.groupBy {
-                     val c = java.util.Calendar.getInstance().apply { timeInMillis = it.getBookingTimestampAsLong() }
-                     if (filter == "Year") c.get(java.util.Calendar.MONTH) else c.get(java.util.Calendar.DAY_OF_YEAR)
-                }
-                grouped.forEach { (_, bookings) ->
-                    val sum = bookings.sumOf { it.sessionAmount }.toFloat()
-                    val dateLabel = sdf.format(bookings.first().getBookingTimestampAsLong())
-                    valuesList.add(sum)
-                    labelsList.add(dateLabel)
+        val map = LinkedHashMap<String, Float>()
+        val cal = java.util.Calendar.getInstance()
+        cal.set(java.util.Calendar.HOUR_OF_DAY, 0)
+        cal.set(java.util.Calendar.MINUTE, 0)
+        cal.set(java.util.Calendar.SECOND, 0)
+        cal.set(java.util.Calendar.MILLISECOND, 0)
+        
+        val startTime: Long
+        
+        // Initialize Map & StartTime
+        when (filter) {
+            "7 Days" -> {
+                cal.add(java.util.Calendar.DAY_OF_YEAR, -6)
+                startTime = cal.timeInMillis
+                for (i in 0..6) {
+                    val key = sdf.format(cal.time)
+                    map[key] = 0f
+                    cal.add(java.util.Calendar.DAY_OF_YEAR, 1)
                 }
             }
+            "Month" -> {
+                cal.add(java.util.Calendar.DAY_OF_YEAR, -29)
+                startTime = cal.timeInMillis
+                for (i in 0..29) {
+                     val key = sdf.format(cal.time)
+                     map[key] = 0f
+                     cal.add(java.util.Calendar.DAY_OF_YEAR, 1)
+                }
+            }
+            "Year" -> {
+                cal.add(java.util.Calendar.MONTH, -11)
+                cal.set(java.util.Calendar.DAY_OF_MONTH, 1)
+                startTime = cal.timeInMillis
+                for(i in 0..11) {
+                    val key = sdf.format(cal.time)
+                    map[key] = 0f 
+                    cal.add(java.util.Calendar.MONTH, 1)
+                }
+            }
+            else -> { startTime = 0L }
+        }
+
+        // Filter Transactions
+        val filteredTransactions = allTransactions.filter { 
+             val ts = it.timestamp.toDate().time
+             ts >= startTime && it.type == "CREDIT"
+        }.sortedBy { it.timestamp.toDate().time }
+
+        _filteredEarnings.value = filteredTransactions.sumOf { it.amount }
+
+        if (filter == "All Time") {
+             val uniqueKeys = filteredTransactions.map { sdf.format(it.timestamp.toDate()) }.distinct()
+             labelsList.addAll(uniqueKeys)
+             
+             // Initialize 0s
+             val earningMap = LinkedHashMap<String, Float>()
+             labelsList.forEach { earningMap[it] = 0f }
+             
+             filteredTransactions.forEach { 
+                 val key = sdf.format(it.timestamp.toDate())
+                 earningMap[key] = (earningMap[key] ?: 0f) + it.amount.toFloat()
+             }
+             earningMap.forEach { (_, v) -> earningValues.add(v) }
+        } else {
+             // Populate pre-filled map
+             val earningMap = LinkedHashMap(map)
+             filteredTransactions.forEach { 
+                 val key = sdf.format(it.timestamp.toDate())
+                 if (earningMap.containsKey(key)) {
+                     earningMap[key] = (earningMap[key] ?: 0f) + it.amount.toFloat()
+                 } else if (filter == "Year") { 
+                      earningMap[key] = (earningMap[key] ?: 0f) + it.amount.toFloat()
+                 }
+             }
+             earningMap.forEach { (k, v) -> 
+                 earningValues.add(v)
+                 labelsList.add(k)
+             }
+        }
+
+        // --- 2. Booking Logic (Counts) ---
+        val videoList = ArrayList<Float>()
+        val audioList = ArrayList<Float>()
+        val chatList = ArrayList<Float>()
+        
+        labelsList.forEach { _ ->
+            videoList.add(0f)
+            audioList.add(0f)
+            chatList.add(0f)
         }
         
-        _chartValues.value = valuesList
+        val relevantBookings = allBookings.filter { 
+             val ts = it.getBookingTimestampAsLong()
+             ts >= startTime
+        }
+        
+        relevantBookings.forEach { booking ->
+             val key = sdf.format(booking.getBookingTimestampAsLong())
+             val index = labelsList.indexOf(key)
+             if (index != -1) {
+                 val amount = 1f 
+                 when(booking.bookingType?.uppercase()) {
+                     "VIDEO", "VIDEO_CALL" -> videoList[index] = videoList[index] + amount
+                     "AUDIO", "AUDIO_CALL" -> audioList[index] = audioList[index] + amount
+                     "CHAT", "MESSAGE" -> chatList[index] = chatList[index] + amount
+                     else -> videoList[index] = videoList[index] + amount 
+                 }
+             }
+        }
+
+        _earningsValues.value = earningValues
+        _bookingChartData.value = ChartData(labelsList, videoList, audioList, chatList)
         _chartLabels.value = labelsList
     }
 
     private fun calculateBookingStats(bookings: List<AdvisorBookingDataClass>) {
         allBookings = bookings
         
-        // 1. Calculate Earnings from Bookings (Source of Truth)
-        val validForEarnings = bookings.filter { 
-            it.bookingStatus.equals("completed", true) || it.bookingStatus.equals("ended", true)
-        }
-        
-        val totalLifetime = validForEarnings.sumOf { it.sessionAmount }
-        _lifetimeEarnings.value = totalLifetime
+        // 1. Calculate Earnings from Bookings
+        // Used for Today's calculation logic below
 
         var countTodayBookings = 0
-        var todayEarningsVal = 0.0
 
         bookings.forEach { booking ->
             val timestamp = booking.getBookingTimestampAsLong()
@@ -172,23 +262,15 @@ class DashboardViewModel(
 
             if (isToday) {
                 countTodayBookings++
-                if (booking.bookingStatus.equals("completed", true) || booking.bookingStatus.equals("ended", true)) {
-                    todayEarningsVal += booking.sessionAmount
-                }
             }
         }
 
         _lifetimeBookings.value = bookings.size
         _todaysBookings.value = countTodayBookings
-        _todaysEarnings.value = todayEarningsVal
 
         // 2. Update Graph Logic
-        if (_filteredEarnings.value == null) {
-            updateTimeFilter("7 Days")
-        } else {
-             // Refresh filter
-             updateTimeFilter("7 Days") 
-        }
+        // Use CURRENT filter so we don't reset the user's view
+        updateTimeFilter(currentFilter)
     }
 }
 

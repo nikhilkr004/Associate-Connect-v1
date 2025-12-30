@@ -21,7 +21,8 @@ data class CallInfo(
     val receiverId: String,
     val advisorName: String,
     val bookingId: String,
-    val bookingCategory: String
+    val bookingCategory: String,
+    val callType: String
 ) : Serializable
 
 class HomeViewModel(
@@ -41,9 +42,20 @@ class HomeViewModel(
     private val _navigateToCall = MutableLiveData<CallInfo?>()
     val navigateToCall: LiveData<CallInfo?> = _navigateToCall
 
+    private var currentAdvisorAvatar: String = ""
+
     fun monitorStatus(advisorId: String) {
         viewModelScope.launch {
             _advisorStatus.value = Resource.Loading()
+            // Fetch Avatar
+             launch {
+                advisorRepository.getAdvisor(advisorId).collectLatest { resource ->
+                    if (resource is Resource.Success && resource.data != null) {
+                        currentAdvisorAvatar = resource.data.basicInfo.profileImage ?: ""
+                    }
+                }
+            }
+            
             advisorRepository.getAdvisorStatusFlow(advisorId).collectLatest { status ->
                 if (status != null) {
                     _advisorStatus.value = Resource.Success(status)
@@ -118,10 +130,10 @@ class HomeViewModel(
             }
         }
     }
-    
+
     fun initiateCall(booking: AdvisorBookingDataClass, currentAdvisorId: String, advisorName: String) {
         viewModelScope.launch {
-            val callId = java.util.UUID.randomUUID().toString()
+            val callId = booking.bookingId
             val channelName = "call_$callId"
             
              val callData = mapOf(
@@ -129,20 +141,35 @@ class HomeViewModel(
                 "callerId" to currentAdvisorId,
                 "receiverId" to booking.studentId,
                 "advisorName" to advisorName,
+                "advisorAvatar" to currentAdvisorAvatar, // Added Avatar
                 "channelName" to channelName,
                 "status" to "initiated",
                 "timestamp" to com.google.firebase.firestore.FieldValue.serverTimestamp(),
                 "type" to "call_offer",
                 "notificationType" to "video_call",
                 "priority" to "high",
-                "callType" to "video"
+                "callType" to booking.bookingType,
+                "urgencyLevel" to if (booking.bookingCategory.equals("Scheduled", ignoreCase = true)) "Scheduled" else "Medium",
+                "bookingId" to booking.bookingId,
+                "participants" to java.util.Arrays.asList(currentAdvisorId, booking.studentId)
             )
             
-            bookingRepository.initiateCall(callId, callData)
-            val isInstant = booking.bookingCategory == "Instant"
-            bookingRepository.markBookingAsInProgress(booking.bookingId, isInstant)
+            android.util.Log.d("HomeViewModel", "Initiating Call: Category=${booking.bookingCategory}, Urgency=${callData["urgencyLevel"]}")
             
-            _navigateToCall.value = CallInfo(callId, channelName, currentAdvisorId, booking.studentId, advisorName, booking.bookingId, booking.bookingCategory)
+            bookingRepository.initiateCall(callId, callData, booking.bookingType)
+            val isInstant = booking.bookingCategory == "Instant"
+            bookingRepository.markBookingAsInProgress(booking.bookingId, isInstant, channelName)
+            
+            _navigateToCall.value = CallInfo(
+                callId, 
+                channelName, 
+                currentAdvisorId, 
+                booking.studentId, 
+                advisorName, 
+                booking.bookingId, 
+                booking.bookingCategory,
+                booking.bookingType
+            )
         }
     }
     

@@ -144,6 +144,22 @@ class MainActivity : AppCompatActivity() {
 
         bottomNavigation.add(
             CurvedBottomNavigation.Model(
+                id = 4,
+                title = "",
+                icon = R.drawable.money
+            )
+        )
+
+        bottomNavigation.add(
+            CurvedBottomNavigation.Model(
+                id = 5,
+                title = "",
+                icon = R.drawable.ic_chat
+            )
+        )
+
+        bottomNavigation.add(
+            CurvedBottomNavigation.Model(
                 id = 2,
                 title = "",
                 icon = R.drawable.user
@@ -156,6 +172,8 @@ class MainActivity : AppCompatActivity() {
                 1 -> replaceFragment(HomeFragment())
                 2 -> replaceFragment(ProfileFragment())
                 3 -> replaceFragment(com.example.associateconnect.ui.Dashboard.DashboardFragment())
+                4 -> replaceFragment(com.example.associateconnect.ui.earnings.EarningsFragment())
+                5 -> replaceFragment(com.example.associateconnect.ui.chatlist.ChatListFragment())
             }
         }
 

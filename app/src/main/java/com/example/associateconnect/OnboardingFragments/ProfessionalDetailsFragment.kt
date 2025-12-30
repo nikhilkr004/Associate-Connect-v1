@@ -212,83 +212,56 @@ class ProfessionalDetailsFragment : Fragment() {
             }
         }
 
-        val chipContainer = dialog.findViewById<LinearLayout>(R.id.chipContainer) ?: return
+        val rvSpecializations = dialog.findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.rvSpecializations) ?: return
         val tvCount = dialog.findViewById<TextView>(R.id.tvSelectionCount)
         val btnCancel = dialog.findViewById<TextView>(R.id.btnCancel)
         val btnNext = dialog.findViewById<TextView>(R.id.btnNext)
         
         btnNext?.text = "Save"
         
-        // Use temp list for checkboxes
-        val tempSelectedSpecs = mutableListOf<String>()
+        // Data logic
         val data = viewModel.advisorData.value?.data
         val existingSpecs = data?.professionalInfo?.specializations ?: emptyList()
         val existingUrls = data?.professionalInfo?.specializationUrls ?: emptyMap()
         
+        // Temp list to track changes in dialog
+        val tempSelectedSpecs = mutableListOf<String>()
         tempSelectedSpecs.addAll(existingSpecs)
-
+        
         tvCount?.text = "Selected ${tempSelectedSpecs.size}/8"
         
         val sortedSpecializations = DialogUtils.ADVISOR_ALL_SPECIALIZATIONS.sortedByDescending { 
             tempSelectedSpecs.contains(it) 
         }
 
-        sortedSpecializations.forEach { spec ->
-            val itemView = LayoutInflater.from(requireContext()).inflate(R.layout.item_specialization_row, chipContainer, false)
-            val checkBox = itemView.findViewById<CheckBox>(R.id.cbSpecialization)
-            val tilUpload = itemView.findViewById<TextInputLayout>(R.id.tilUpload)
-            val etUpload = itemView.findViewById<TextInputEditText>(R.id.etUpload)
-
-            checkBox.text = spec
-            checkBox.isChecked = tempSelectedSpecs.contains(spec)
-            tilUpload.visibility = if (checkBox.isChecked) View.VISIBLE else View.GONE
-
-            if (checkBox.isChecked) {
-                 if (existingUrls.containsKey(spec)) {
-                    etUpload.setText("Certificate Uploaded")
-                    etUpload.setCompoundDrawablesWithIntrinsicBounds(0, 0, R.drawable.check_circle, 0)
-                    etUpload.compoundDrawableTintList = ContextCompat.getColorStateList(requireContext(), R.color.green)
-                 } else {
-                     etUpload.setText("")
-                     etUpload.setCompoundDrawablesWithIntrinsicBounds(0, 0, R.drawable.upload_icon, 0)
-                     etUpload.compoundDrawableTintList = ContextCompat.getColorStateList(requireContext(), R.color.gray)
-                 }
-            }
-
-            checkBox.setOnCheckedChangeListener { _, isChecked ->
-                if (isChecked) {
-                    if (tempSelectedSpecs.size >= 8) {
-                        checkBox.isChecked = false
-                        Toast.makeText(requireContext(), "Max 8 allowed", Toast.LENGTH_SHORT).show()
-                    } else {
-                        tempSelectedSpecs.add(spec)
-                        tilUpload.visibility = View.VISIBLE
-                    }
-                } else {
-                    tempSelectedSpecs.remove(spec)
-                    tilUpload.visibility = View.GONE
-                }
+        val adapter = com.example.associateconnect.ui.adapters.SpecializationAdapter(
+            sortedSpecializations,
+            tempSelectedSpecs,
+            existingUrls,
+            onSelectionChanged = { selected ->
+                tempSelectedSpecs.clear()
+                tempSelectedSpecs.addAll(selected)
                 tvCount?.text = "Selected ${tempSelectedSpecs.size}/8"
-            }
-
-            etUpload.setOnClickListener {
-                currentUploadType = spec
-                activeEditText = etUpload
+            },
+            onUploadClicked = { specName, editText ->
+                currentUploadType = specName
+                activeEditText = editText
                 pickPdfLauncher.launch(arrayOf("application/pdf"))
             }
-
-            chipContainer.addView(itemView)
-        }
-
+        )
+        
+        rvSpecializations.layoutManager = androidx.recyclerview.widget.LinearLayoutManager(requireContext())
+        rvSpecializations.adapter = adapter
+        
         btnCancel?.setOnClickListener { dialog.dismiss() }
-
+        
         btnNext?.setOnClickListener {
-            if (tempSelectedSpecs.isEmpty()) {
+             if (tempSelectedSpecs.isEmpty()) {
                 Toast.makeText(requireContext(), "Select at least 1", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
             
-            // Validate uploads
+            // Refetch current URLs to validate if uploaded
             val currentUrls = viewModel.advisorData.value?.data?.professionalInfo?.specializationUrls ?: emptyMap()
             val missing = tempSelectedSpecs.any { !currentUrls.containsKey(it) }
             
@@ -302,7 +275,7 @@ class ProfessionalDetailsFragment : Fragment() {
             binding.etSpecialization.setText("${selectedSpecializations.size} Selected")
             dialog.dismiss()
         }
-
+        
         dialog.show()
     }
 

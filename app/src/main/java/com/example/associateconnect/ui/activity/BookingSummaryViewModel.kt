@@ -11,6 +11,7 @@ import com.example.associateconnect.data.model.UserDataClass
 import com.example.associateconnect.data.repository.UserRepository
 import com.example.associateconnect.ui.home.CallInfo
 import com.example.associateconnect.utils.Resource
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 class BookingSummaryViewModel(
@@ -64,10 +65,33 @@ class BookingSummaryViewModel(
         }
     }
 
+    private var currentAdvisorAvatar: String = ""
+    private val advisorRepository = com.example.associateconnect.data.repository.AdvisorRepository()
+
+    fun fetchAdvisorDetails(advisorId: String) {
+        viewModelScope.launch {
+            advisorRepository.getAdvisor(advisorId).collectLatest { resource ->
+                if (resource is Resource.Success<*> && resource.data != null) {
+                    val data = resource.data as? com.example.associateconnect.data.model.AdvisorDataClass
+                    if (data != null) {
+                        currentAdvisorAvatar = data.basicInfo.profileImage ?: ""
+                    }
+                }
+            }
+        }
+    }
+
     fun initiateCall(booking: AdvisorBookingDataClass, currentAdvisorId: String, advisorName: String) {
         viewModelScope.launch {
             val callId = java.util.UUID.randomUUID().toString()
             val channelName = "call_$callId"
+            
+            // Ensure avatar is fetched if empty (fallback or relies on earlier fetch)
+            if (currentAdvisorAvatar.isEmpty()) {
+                 // Try one-shot fetch (blocking-ish) or proceed empty. 
+                 // Best effort: Assume it was fetched or will be fetched.
+                 // Ideally fetchAdvisorDetails is called in init/onCreate.
+            }
 
             val callType = booking.bookingType ?: "VIDEO" // Default to VIDEO
             
@@ -76,20 +100,35 @@ class BookingSummaryViewModel(
                 "callerId" to currentAdvisorId,
                 "receiverId" to booking.studentId,
                 "advisorName" to advisorName,
+                "advisorAvatar" to currentAdvisorAvatar, // Added Avatar
                 "channelName" to channelName,
                 "status" to "initiated",
                 "timestamp" to com.google.firebase.firestore.FieldValue.serverTimestamp(),
                 "type" to "call_offer",
                 "notificationType" to if (callType.equals("AUDIO", ignoreCase = true)) "audio_call" else "video_call",
                 "priority" to "high",
-                "callType" to callType
+                "callType" to callType,
+                "urgencyLevel" to if (booking.bookingCategory.equals("Scheduled", ignoreCase = true)) "Scheduled" else "Medium",
+                "bookingId" to booking.bookingId,
+                "participants" to java.util.Arrays.asList(currentAdvisorId, booking.studentId)
             )
 
-            bookingRepository.initiateCall(callId, callData)
-            val isInstant = booking.bookingCategory == "Instant"
-            bookingRepository.markBookingAsInProgress(booking.bookingId, isInstant)
+            android.util.Log.d("BookingSummaryVM", "Initiating Call: Category=${booking.bookingCategory}, Urgency=${callData["urgencyLevel"]}")
 
-            _navigateToCall.value = CallInfo(callId, channelName, currentAdvisorId, booking.studentId, advisorName, booking.bookingId, booking.bookingCategory)
+            bookingRepository.initiateCall(callId, callData, callType)
+            val isInstant = booking.bookingCategory == "Instant"
+            bookingRepository.markBookingAsInProgress(booking.bookingId, isInstant, channelName)
+
+            _navigateToCall.value = CallInfo(
+                callId, 
+                channelName, 
+                currentAdvisorId, 
+                booking.studentId, 
+                advisorName, 
+                booking.bookingId,
+                booking.bookingCategory,
+                booking.bookingType
+            )
         }
     }
     

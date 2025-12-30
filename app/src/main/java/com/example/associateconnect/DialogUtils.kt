@@ -80,8 +80,15 @@ object DialogUtils {
 
 
     fun hideLoadingDialog() {
-        loadingDialog?.dismiss()
-        loadingDialog = null
+        try {
+            if (loadingDialog?.isShowing == true) {
+                loadingDialog?.dismiss()
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+        } finally {
+            loadingDialog = null
+        }
     }
 
 
@@ -116,5 +123,25 @@ object DialogUtils {
         dialog.show()
     }
 
+    fun showEndSessionDialog(context: Context, onConfirm: () -> Unit) {
+        val dialog = Dialog(context)
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        dialog.setContentView(R.layout.dialog_end_session)
+        dialog.setCancelable(true)
+        dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
 
+        val btnCancel = dialog.findViewById<Button>(R.id.btnCancel)
+        val btnEnd = dialog.findViewById<Button>(R.id.btnEndSession)
+
+        btnCancel.setOnClickListener {
+            dialog.dismiss()
+        }
+
+        btnEnd.setOnClickListener {
+            dialog.dismiss()
+            onConfirm()
+        }
+
+        dialog.show()
+    }
 }

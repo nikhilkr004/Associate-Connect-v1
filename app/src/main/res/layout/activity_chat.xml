@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/white"
+    tools:context=".ChatActivity">
+
+    <!-- Toolbar area -->
+    <RelativeLayout
+        android:id="@+id/toolbar"
+        android:layout_width="match_parent"
+        android:layout_height="?attr/actionBarSize"
+        android:background="@color/green"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp">
+
+
+        <de.hdodenhof.circleimageview.CircleImageView
+            android:id="@+id/ivUserProfile"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+
+            android:layout_alignParentStart="true"
+            android:layout_centerVertical="true"
+            android:layout_marginStart="@dimen/_10sdp"
+            android:src="@drawable/user" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_toEndOf="@id/ivUserProfile"
+            android:layout_toStartOf="@id/layoutTimer"
+            android:layout_centerVertical="true"
+            android:layout_marginStart="12dp"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvUserName"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="User Name"
+                android:textColor="@color/white"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvUserStatus"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Connecting..."
+                android:textColor="#B0B0B0"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <!-- Timer / Options Area -->
+        <LinearLayout
+             android:id="@+id/layoutTimer"
+             android:layout_width="wrap_content"
+             android:layout_height="wrap_content"
+             android:layout_alignParentEnd="true"
+             android:layout_centerVertical="true"
+             android:gravity="center_vertical"
+             android:orientation="horizontal">
+             
+             <TextView
+                 android:id="@+id/tvTimer"
+                 android:layout_width="wrap_content"
+                 android:layout_height="wrap_content"
+                 android:text="00:00"
+                 android:textColor="@color/white"
+                 android:textSize="14sp"
+                 android:background="@drawable/double_bg"
+                 android:paddingHorizontal="8dp"
+                 android:paddingVertical="4dp"
+                 android:layout_marginEnd="8dp"
+                 android:visibility="gone"
+                 tools:visibility="visible"/>
+
+             <TextView
+                 android:id="@+id/btnMenu"
+                 android:layout_width="24dp"
+                 android:layout_height="24dp"
+                 android:src="@drawable/menu_bg"
+                 app:tint="@color/white"/>
+        </LinearLayout>
+
+    </RelativeLayout>
+    
+    <!-- Footer / Input Area -->
+    <RelativeLayout
+        android:id="@+id/layoutInput"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_alignParentBottom="true"
+
+        android:padding="8dp">
+
+        <ImageButton
+            android:id="@+id/btnAttach"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_centerVertical="true"
+            android:background="@drawable/double_bg"
+            android:src="@drawable/attachment_icon"
+            app:tint="@color/green" />
+
+        <EditText
+            android:id="@+id/etMessageInput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_toEndOf="@id/btnAttach"
+            android:layout_toStartOf="@id/layoutActions"
+            android:layout_centerVertical="true"
+            android:layout_marginStart="8dp"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/double_bg"
+            android:hint="Type your message..."
+            android:textColor="@color/white"
+            android:textColorHint="#808080"
+            android:padding="10dp"
+            android:maxLines="4"
+            android:inputType="textCapSentences|textMultiLine" />
+
+        <LinearLayout
+            android:id="@+id/layoutActions"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_alignParentEnd="true"
+            android:layout_centerVertical="true"
+            android:orientation="horizontal">
+            
+             <ImageButton
+                android:id="@+id/btnMic"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="@drawable/double_bg"
+                android:src="@drawable/mic"
+                app:tint="@color/green"
+                android:visibility="visible"/>
+
+            <ImageButton
+                android:id="@+id/btnSendMessage"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="@drawable/double_bg"
+                android:src="@drawable/send"
+                app:tint="@color/green"
+                android:visibility="gone"/>
+        </LinearLayout>
+        
+    </RelativeLayout>
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/rvChatMessages"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_below="@id/toolbar"
+        android:layout_above="@id/layoutInput"
+        android:clipToPadding="false"
+        android:paddingTop="8dp"
+        android:paddingBottom="8dp"
+        android:scrollbars="vertical" />
+        
+    <!-- Typing Indicator (Optional overlay) -->
+    <TextView
+        android:id="@+id/tvTyping"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_above="@id/layoutInput"
+        android:layout_marginStart="16dp"
+        android:layout_marginBottom="4dp"
+        android:text="User is typing..."
+        android:textSize="12sp"
+        android:textColor="#B0B0B0"
+        android:visibility="gone"/>
+
+</RelativeLayout>

@@ -126,8 +126,11 @@ dependencies {
     implementation("androidx.core:core-ktx:1.12.0")
 
     // Charting
-    // Custom View used, no external lib
+    implementation("com.github.PhilJay:MPAndroidChart:v3.1.0")
     
     // Browser
     implementation("androidx.browser:browser:1.5.0")
+    
+    // Google Sign-In
+    implementation("com.google.android.gms:play-services-auth:20.7.0")
 }

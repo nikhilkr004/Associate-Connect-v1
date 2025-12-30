@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -10,7 +11,7 @@
         android:id="@+id/layoutSender"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
+        android:orientation="horizontal"
         android:gravity="end"
         android:visibility="visible"
         app:layout_constraintEnd_toEndOf="parent"
@@ -78,6 +79,43 @@
                         android:maxWidth="150dp"/>
                 </LinearLayout>
 
+                <!-- Audio Message -->
+                <LinearLayout
+                    android:id="@+id/layoutSenderAudio"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:visibility="gone"
+                    android:minWidth="150dp">
+
+                    <ImageView
+                        android:id="@+id/ivSenderPlayPause"
+                        android:layout_width="32dp"
+                        android:layout_height="32dp"
+                        android:src="@drawable/ic_play_arrow"
+                        app:tint="#FFFFFF"/>
+
+                    <SeekBar
+                        android:id="@+id/seekBarSenderAudio"
+                        android:layout_width="120dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:progressTint="@color/white"
+                        android:thumbTint="@color/white"
+                        android:max="100"
+                        android:progress="0"/>
+                    
+                     <TextView
+                        android:id="@+id/tvSenderAudioDuration"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="0:00"
+                        android:textColor="#E0E0E0"
+                        android:textSize="12sp"
+                        android:layout_marginStart="4dp"/>
+                </LinearLayout>
+
                 <TextView
                     android:id="@+id/tvSenderTime"
                     android:layout_width="wrap_content"
@@ -90,6 +128,15 @@
 
             </LinearLayout>
         </androidx.cardview.widget.CardView>
+        
+        <!-- Sender Profile Image -->
+        <de.hdodenhof.circleimageview.CircleImageView
+            android:id="@+id/ivSenderProfile"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:src="@drawable/user"
+            android:layout_marginStart="8dp"
+            android:layout_gravity="bottom"/>
     </LinearLayout>
 
     <!-- Receiver (User/Left) Container -->
@@ -97,12 +144,21 @@
         android:id="@+id/layoutReceiver"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
+        android:orientation="horizontal"
         android:gravity="start"
         android:visibility="gone"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/layoutSender">
+
+        <!-- Receiver Profile Image -->
+        <de.hdodenhof.circleimageview.CircleImageView
+            android:id="@+id/ivReceiverProfile"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:src="@drawable/user"
+            android:layout_marginEnd="8dp"
+            android:layout_gravity="bottom"/>
 
         <androidx.cardview.widget.CardView
             android:layout_width="wrap_content"
@@ -164,6 +220,43 @@
                         android:maxLines="1"
                         android:ellipsize="end"
                         android:maxWidth="150dp"/>
+                </LinearLayout>
+
+                <!-- Audio Message -->
+                <LinearLayout
+                    android:id="@+id/layoutReceiverAudio"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:visibility="gone"
+                    android:minWidth="150dp">
+
+                    <ImageView
+                        android:id="@+id/ivReceiverPlayPause"
+                        android:layout_width="32dp"
+                        android:layout_height="32dp"
+                        android:src="@drawable/ic_play_arrow"
+                        app:tint="#000000"/>
+
+                    <SeekBar
+                        android:id="@+id/seekBarReceiverAudio"
+                        android:layout_width="120dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:progressTint="@color/black"
+                        android:thumbTint="@color/black"
+                        android:max="100"
+                        android:progress="0"/>
+
+                     <TextView
+                        android:id="@+id/tvReceiverAudioDuration"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="0:00"
+                        android:textColor="#595959"
+                        android:textSize="12sp"
+                        android:layout_marginStart="4dp"/>
                 </LinearLayout>
 
                 <TextView

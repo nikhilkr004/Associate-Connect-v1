@@ -40,14 +40,15 @@
             android:textColor="@color/gray"
             android:textSize="16sp" />
 
-        <Button
+        <TextView
             android:id="@+id/btnDialogAction"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
-            android:backgroundTint="@color/purple_500"
             android:paddingHorizontal="24dp"
+            android:padding="@dimen/_10sdp"
             android:text="OK"
+            android:background="@drawable/primary_button_bg"
             android:textColor="@color/white" />
 
     </LinearLayout>

@@ -26,7 +26,7 @@
 
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent"
-            tools:text="₹ 1,250.00" />
+            tools:text="" />
 
 
         <!-- Top Giant Card (Lifetime Profit) -->
@@ -73,7 +73,7 @@
                     app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintStart_toStartOf="@+id/tvProfitLabel"
                     app:layout_constraintTop_toBottomOf="@+id/tvProfitLabel"
-                    tools:text="₹ 1,250.00" />
+                    tools:text="" />
 
                 <!-- Dummy Chart Line (Visual decoration using an ImageView or View) -->
                 <!-- Ideally use a library or a drawable. I'll use a simple View or text for now. -->
@@ -140,6 +140,7 @@
             android:layout_height="wrap_content"
             android:layout_margin="16dp"
             app:cardCornerRadius="16dp"
+            android:layout_marginBottom="@dimen/_10sdp"
             app:cardElevation="4dp"
             app:layout_constraintTop_toBottomOf="@+id/gridLayoutCards"
             app:layout_constraintStart_toStartOf="parent"
@@ -219,11 +220,11 @@
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toBottomOf="@+id/layoutFilters" />
 
-                <com.example.associateconnect.ui.custom.SimpleLineChart
+                <com.github.mikephil.charting.charts.LineChart
                     android:id="@+id/lineChart"
                     android:layout_width="match_parent"
-                    android:layout_height="200dp"
-                    android:layout_marginTop="8dp"
+                    android:layout_height="250dp"
+                    android:layout_marginTop="16dp"
                     app:layout_constraintTop_toBottomOf="@+id/tvFilteredEarningValue"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintEnd_toEndOf="parent"
@@ -238,6 +239,69 @@
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintTop_toBottomOf="@+id/tvFilteredEarningValue" />
+
+            </androidx.constraintlayout.widget.ConstraintLayout>
+
+        </androidx.cardview.widget.CardView>
+
+        <!-- New Statistics Section 2: Booking Trends -->
+        <androidx.cardview.widget.CardView
+            android:id="@+id/cardBookingStats"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_margin="16dp"
+            android:layout_marginTop="10dp"
+            app:cardCornerRadius="16dp"
+            app:cardElevation="4dp"
+            app:layout_constraintTop_toBottomOf="@+id/cardStats"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            android:layout_marginBottom="40dp">
+
+            <androidx.constraintlayout.widget.ConstraintLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:padding="16dp">
+
+                <TextView
+                    android:id="@+id/tvBookingStatsHeader"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Booking Analytics"
+                    android:textSize="16sp"
+                    android:textStyle="bold"
+                    android:textColor="#000000"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toTopOf="parent" />
+
+                <!-- Simple Legend for Bookings -->
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:layout_marginTop="8dp"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintTop_toTopOf="parent">
+                    
+                    <View android:layout_width="10dp" android:layout_height="10dp" android:background="@color/orange" android:layout_marginEnd="4dp" android:layout_gravity="center_vertical"/>
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Video" android:textSize="10sp" android:layout_marginEnd="8dp" android:textColor="#000000"/>
+
+                    <View android:layout_width="10dp" android:layout_height="10dp" android:background="@color/blue" android:layout_marginEnd="4dp" android:layout_gravity="center_vertical"/>
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Audio" android:textSize="10sp" android:layout_marginEnd="8dp" android:textColor="#000000"/>
+
+                    <View android:layout_width="10dp" android:layout_height="10dp" android:background="@color/green" android:layout_marginEnd="4dp" android:layout_gravity="center_vertical"/>
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Chat" android:textSize="10sp" android:textColor="#000000"/>
+                </LinearLayout>
+
+                <com.github.mikephil.charting.charts.LineChart
+                    android:id="@+id/lineChartBookings"
+                    android:layout_width="match_parent"
+                    android:layout_height="250dp"
+                    android:layout_marginTop="16dp"
+                    app:layout_constraintTop_toBottomOf="@+id/tvBookingStatsHeader"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintBottom_toBottomOf="parent"/>
 
             </androidx.constraintlayout.widget.ConstraintLayout>
         </androidx.cardview.widget.CardView>

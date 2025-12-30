@@ -33,9 +33,10 @@ class AdvisorBookingAdapter(
     private val updateRunnable = object : Runnable {
         override fun run() {
             if (pendingPositions.isNotEmpty()) {
-                pendingPositions.forEach { position ->
+                val currentPositions = pendingPositions.toList() // Copy to avoid concurrent mod
+                currentPositions.forEach { position ->
                     if (position in 0 until itemCount) {
-                        notifyItemChanged(position)
+                        notifyItemChanged(position, "TIMER_UPDATE")
                     }
                 }
                 pendingPositions.removeIf { position ->
@@ -59,7 +60,6 @@ class AdvisorBookingAdapter(
     private fun updatePendingPositions() {
         pendingPositions.clear()
         bookings.forEachIndexed { index, booking ->
-            // Only track Instant bookings that are pending for timer updates
             if (booking.bookingCategory != "Scheduled" && booking.bookingStatus == "pending" && booking.isActive()) {
                 pendingPositions.add(index)
             }
@@ -67,7 +67,7 @@ class AdvisorBookingAdapter(
     }
 
     private fun startTimer() {
-        if (!isUpdating && pendingPositions.isNotEmpty()) {
+        if (!isUpdating) { // Always start if not running, pending check is inside run
             isUpdating = true
             handler.post(updateRunnable)
         }
@@ -109,6 +109,16 @@ class AdvisorBookingAdapter(
             holder.bind(booking)
         }
     }
+
+    override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int, payloads: MutableList<Any>) {
+        if (payloads.isNotEmpty() && payloads.contains("TIMER_UPDATE")) {
+            if (holder is InstantBookingViewHolder) {
+                holder.updateTimer(bookings[position])
+            }
+        } else {
+            super.onBindViewHolder(holder, position, payloads)
+        }
+    }
     
     override fun getItemCount(): Int = bookings.size
     
@@ -133,7 +143,7 @@ class AdvisorBookingAdapter(
                 tvBookingDate.text = booking.getFormattedDate()
                 tvPurpose.text = booking.purpose
                 
-                tvBookingType.text = "Instant Booking"
+                tvBookingType.text = "Instant ${booking.bookingType} Booking"
                 
                 if (booking.studentProfileImage.isNotEmpty()) {
                     Glide.with(root.context).load(booking.studentProfileImage).placeholder(R.drawable.user).into(ivUserProfile)
@@ -153,18 +163,8 @@ class AdvisorBookingAdapter(
                         btnAccept.visibility = View.VISIBLE
                         btnReject.visibility = View.VISIBLE
                         
-                        val remainingTime = booking.getRemainingTimeFormatted()
-                        tvRemainingTime.text = "Respond in: $remainingTime"
+                        updateTimer(booking) // Initial timer set
                         tvRemainingTime.visibility = View.VISIBLE
-
-                        val deadline = booking.advisorResponseDeadline?.toDate()?.time ?: 0L
-                        val remainingMinutes = (deadline - System.currentTimeMillis()) / (60 * 1000)
-                        val textColor = when {
-                            remainingMinutes <= 1 -> R.color.red
-                            remainingMinutes <= 3 -> R.color.orange
-                            else -> R.color.green
-                        }
-                        tvRemainingTime.setTextColor(ContextCompat.getColor(root.context, textColor))
 
                         val position = adapterPosition
                         if (position != RecyclerView.NO_POSITION) {
@@ -188,6 +188,22 @@ class AdvisorBookingAdapter(
                 root.setOnClickListener { onItemClick(booking) }
             }
         }
+
+        fun updateTimer(booking: AdvisorBookingDataClass) {
+             binding.apply {
+                 val remainingTime = booking.getRemainingTimeFormatted()
+                 tvRemainingTime.text = "Respond in: $remainingTime"
+                 
+                 val deadline = booking.advisorResponseDeadline?.toDate()?.time ?: 0L
+                 val remainingMinutes = (deadline - System.currentTimeMillis()) / (60 * 1000)
+                 val textColor = when {
+                     remainingMinutes <= 1 -> R.color.red
+                     remainingMinutes <= 3 -> R.color.orange
+                     else -> R.color.green
+                 }
+                 tvRemainingTime.setTextColor(ContextCompat.getColor(root.context, textColor))
+             }
+        }
     }
 
     // ViewHolder for SCHEDULED Bookings (New Logic)
@@ -200,7 +216,7 @@ class AdvisorBookingAdapter(
                 tvBookingTime.text = booking.getFormattedBookingTime()
                 tvBookingDate.text = booking.getFormattedDate()
                 tvPurpose.text = booking.purpose
-                tvBookingType.text = "Scheduled Booking"
+                tvBookingType.text = "Scheduled ${booking.bookingType} Booking"
                 
                 // Set Purpose Label to something relevant or keep default
                 if (booking.purpose.isNotEmpty()) {

@@ -65,6 +65,11 @@ class AdvisorVideoCallActivity : AppCompatActivity(), ZegoCallManager.ZegoEventL
     private var dY = 0f
     private var lastAction = 0
     private var callType: String = "VIDEO" // Default to VIDEO
+    private var bookingCategory: String = "Instant"
+    private var sessionDurationSeconds: Long = 0
+    private var fixedSessionAmount: Double = 0.0
+    private var studentId: String = ""
+    private var remainingSeconds: Long = 0
 
     // Modern permission request
     private val requestPermissionLauncher = registerForActivityResult(
@@ -100,6 +105,20 @@ class AdvisorVideoCallActivity : AppCompatActivity(), ZegoCallManager.ZegoEventL
         val bookingRequestId = intent.getStringExtra("BOOKING_REQUEST_ID") ?: ""
         channelName = intent.getStringExtra("CHANNEL_NAME") ?: AppConstants.DEFAULT_CHANNEL_NAME
         callType = intent.getStringExtra("CALL_TYPE") ?: "VIDEO"
+        bookingCategory = intent.getStringExtra("BOOKING_CATEGORY") ?: "Instant"
+        sessionDurationSeconds = intent.getLongExtra("SESSION_DURATION", 1800)
+        fixedSessionAmount = intent.getDoubleExtra("SESSION_AMOUNT", 0.0)
+        
+        // ⚡ BK RULE: Immediate Client-Side Mode Check
+        // ⚡ Urgency Level Rule: Immediate Client-Side Mode Check
+        val urgencyLevel = intent.getStringExtra("urgencyLevel") ?: ""
+        if (urgencyLevel == "Scheduled") {
+             Log.d("AdvisorCall", "Urgency Rule Applied: Detected Scheduled Booking via Intent")
+             bookingCategory = "Scheduled"
+             if (sessionDurationSeconds == 0L) sessionDurationSeconds = 1800 // Default 30 min if missing
+        }
+
+        updateUIForBookingType() // Apply UI immediately based on Intent/BK Rule
 
         if (currentCallId.isEmpty()) {
             Toast.makeText(this, "Call ID not found", Toast.LENGTH_SHORT).show()
@@ -110,7 +129,7 @@ class AdvisorVideoCallActivity : AppCompatActivity(), ZegoCallManager.ZegoEventL
         initializeUI()
         setupDraggableLocalVideo()
         checkPermissionsAndInitialize()
-        fetchUserDetails(bookingRequestId)
+        fetchBookingDetailsAndStartService()
         setupCallControls()
         setupProfileImageView()
     }
@@ -272,11 +291,13 @@ class AdvisorVideoCallActivity : AppCompatActivity(), ZegoCallManager.ZegoEventL
 
     private fun fetchUserDetails(bookingRequestId: String) {
         if (bookingRequestId.isNotEmpty()) {
-            db.collection("bookingRequests").document(bookingRequestId).get()
+            val collectionName = if (bookingCategory == "Scheduled") "scheduled_bookings" else "bookingRequests"
+            db.collection(collectionName).document(bookingRequestId).get()
                 .addOnSuccessListener { document ->
                     if (document.exists()) {
                         userName = document.getString("userName") ?: "User"
                         userProfileImage = document.getString("userProfileImage")
+                        studentId = document.getString("studentId") ?: document.getString("userId") ?: ""
 
                         binding.tvUserInfo.text = "Waiting for: $userName"
                         Log.d("AdvisorCall", "User details fetched: $userName, Profile Image: $userProfileImage")
@@ -409,17 +430,41 @@ class AdvisorVideoCallActivity : AppCompatActivity(), ZegoCallManager.ZegoEventL
     private fun startCallTimer() {
         callTimer?.cancel()
         callStartTime = System.currentTimeMillis()
-        callTimer = Timer()
-        callTimer?.scheduleAtFixedRate(object : TimerTask() {
-            override fun run() {
-                runOnUiThread {
-                    updateCallTimer()
+        
+        if (bookingCategory == "Scheduled" && sessionDurationSeconds > 0) {
+            Log.d("AdvisorCall", "Starting Scheduled Timer: $sessionDurationSeconds seconds")
+            remainingSeconds = sessionDurationSeconds
+            
+            callTimer = Timer()
+            callTimer?.scheduleAtFixedRate(object : TimerTask() {
+                override fun run() {
+                    remainingSeconds--
+                    runOnUiThread {
+                        val minutes = remainingSeconds / 60
+                        val seconds = remainingSeconds % 60
+                        binding.tvTimer.text = String.format("Time Remaining: %02d:%02d", minutes, seconds)
+                        
+                        if (remainingSeconds <= 0) {
+                            callTimer?.cancel()
+                            Toast.makeText(this@AdvisorVideoCallActivity, "Session Ended", Toast.LENGTH_LONG).show()
+                            actuallyEndCall()
+                        }
+                    }
                 }
-            }
-        }, 1000, 1000)
-
-//        binding.tvEarningInfo.text = "Earning: ₹60 per minute - Call in progress"
-        Log.d("AdvisorCall", "Call timer started - User joined the call")
+            }, 1000, 1000)
+        } else {
+             // Instant (CountUp) Logic
+            callTimer = Timer()
+            callTimer?.scheduleAtFixedRate(object : TimerTask() {
+                override fun run() {
+                    runOnUiThread {
+                         updateCallTimer()
+                    }
+                }
+            }, 1000, 1000)
+        }
+        
+        Log.d("AdvisorCall", "Call timer started - User joined")
     }
 
     private fun updateCallTimer() {
@@ -427,10 +472,6 @@ class AdvisorVideoCallActivity : AppCompatActivity(), ZegoCallManager.ZegoEventL
         val minutes = elapsedSeconds / 60
         val seconds = elapsedSeconds % 60
         binding.tvTimer.text = String.format("%02d:%02d", minutes, seconds)
-
-        val totalEarnings = (elapsedSeconds / 60) * AppConstants.PAYMENT_RATE_PER_MINUTE
-//        binding.tvEarningInfo.text =
-//            "Earning: ₹${String.format("%.2f", totalEarnings)} | Duration: ${minutes}m ${seconds}s"
     }
 
     private fun endCall() {
@@ -477,20 +518,64 @@ class AdvisorVideoCallActivity : AppCompatActivity(), ZegoCallManager.ZegoEventL
         }, 2000)
     }
 
+    private fun fetchBookingDetailsAndStartService() {
+        val bookingRequestId = intent.getStringExtra("BOOKING_REQUEST_ID") ?: return
+        
+        // 1. Try Scheduled Booking FIRST (Pre-paid has priority check)
+        db.collection("scheduled_bookings").document(bookingRequestId).get()
+            .addOnSuccessListener { document ->
+                if (document.exists()) {
+                    Log.d("AdvisorCall", "Confirmed Scheduled Booking: $bookingRequestId")
+                    bookingCategory = "Scheduled"
+                    fixedSessionAmount = document.getDouble("sessionAmount") ?: 0.0
+                    sessionDurationSeconds = document.getLong("sessionDuration") ?: 1800
+                    
+                    // Proceed with initialization
+                    updateUIForBookingType()
+                    fetchUserDetails(bookingRequestId)
+                } else {
+                    // 2. Fallback to Instant
+                    Log.d("AdvisorCall", "Not scheduled. Treating as Instant: $bookingRequestId")
+                    bookingCategory = "Instant"
+                    updateUIForBookingType()
+                    fetchUserDetails(bookingRequestId)
+                }
+            }
+            .addOnFailureListener { e ->
+                 Log.e("AdvisorCall", "Error checking booking type: ${e.message}")
+                 // Fallback
+                 fetchUserDetails(bookingRequestId)
+            }
+    }
+
+    private fun updateUIForBookingType() {
+        if (bookingCategory == "Scheduled") {
+            binding.tvCallStatus.text = "Scheduled Session (Prepaid)"
+        } else {
+            binding.tvCallStatus.text = "Instant Video Call"
+        }
+    }
+
     private fun updateCallEndStatus() {
         val endTime = Timestamp.now()
-        val elapsedSeconds = if (callStartTime > 0) {
-            (System.currentTimeMillis() - callStartTime) / 1000
+        
+        var rateOrAmount = 0.0
+        var duration = 0L
+        
+        if (bookingCategory == "Scheduled") {
+             duration = if (callStartTime > 0) (System.currentTimeMillis() - callStartTime) / 1000 else 0L
+             rateOrAmount = fixedSessionAmount
         } else {
-            0L
+             // Instant
+             duration = if (callStartTime > 0) (System.currentTimeMillis() - callStartTime) / 1000 else 0L
+             rateOrAmount = AppConstants.PAYMENT_RATE_PER_MINUTE
         }
-        val totalAmount = (elapsedSeconds / 60) * AppConstants.PAYMENT_RATE_PER_MINUTE
 
         val updates = hashMapOf<String, Any>(
             "status" to "ended",
             "callEndTime" to endTime,
-            "totalAmount" to totalAmount,
-            "duration" to elapsedSeconds,
+            "totalAmount" to if (bookingCategory == "Scheduled") fixedSessionAmount else (duration / 60.0) * rateOrAmount,
+            "duration" to duration,
             "userJoined" to isUserJoined
         )
 
@@ -504,15 +589,25 @@ class AdvisorVideoCallActivity : AppCompatActivity(), ZegoCallManager.ZegoEventL
                 Log.e("AdvisorCall", "Failed to update call end status: ${e.message}")
             }
             
-        // 🔥 Update Booking Status
+        // Update Booking Status & Transaction
         val bookingRequestId = intent.getStringExtra("BOOKING_REQUEST_ID") ?: ""
-        val bookingCategory = intent.getStringExtra("BOOKING_CATEGORY") ?: "Instant"
+        
         if (bookingRequestId.isNotEmpty()) {
              val bookingRepository = com.example.associateconnect.data.repository.BookingRepository()
              lifecycleScope.launch {
                  val isInstant = bookingCategory == "Instant"
-                 bookingRepository.markBookingAsCompleted(bookingRequestId, elapsedSeconds, isInstant)
-                 Log.d("AdvisorCall", "Booking marked as completed: $bookingRequestId")
+                 // Use studentId fetched earlier
+                 val targetUserId = if (studentId.isNotEmpty()) studentId else "UNKNOWN"
+                 
+                 bookingRepository.completeBookingWithTransaction(
+                    bookingId = bookingRequestId,
+                    userId = targetUserId,
+                    advisorId = auth.currentUser?.uid ?: "",
+                    callDurationSeconds = duration,
+                    ratePerMinute = rateOrAmount, // Pass Rate (Instant) or Fixed Amount (Scheduled)
+                    isInstant = isInstant
+                 )
+                 Log.d("AdvisorCall", "Booking completed transaction processed: $bookingRequestId")
              }
         }
     }
@@ -662,6 +757,67 @@ class AdvisorVideoCallActivity : AppCompatActivity(), ZegoCallManager.ZegoEventL
     override fun onBackPressed() {
         super.onBackPressed()
         showEndCallConfirmation()
+    }
+
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+            try {
+                // Enter PiP mode with 9:16 aspect ratio (portrait)
+                val aspectRatio = android.util.Rational(9, 16)
+                val params = android.app.PictureInPictureParams.Builder()
+                    .setAspectRatio(aspectRatio)
+                    .build()
+                enterPictureInPictureMode(params)
+            } catch (e: Exception) {
+                Log.e("AdvisorCall", "Failed to enter PiP: ${e.message}")
+            }
+        }
+    }
+
+    override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: android.content.res.Configuration) {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+            super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        }
+        
+        if (isInPictureInPictureMode) {
+            // Hide UI controls for immersive PiP window
+            binding.btnMute.visibility = View.GONE
+            binding.btnEndCall.visibility = View.GONE
+            binding.btnVideoToggle.visibility = View.GONE
+            binding.btnSwitchCamera.visibility = View.GONE
+            binding.chat.visibility = View.GONE
+            
+            binding.tvCallStatus.visibility = View.GONE
+            binding.tvTimer.visibility = View.GONE
+            binding.tvUserInfo.visibility = View.GONE
+            binding.tvConnectionStatus.visibility = View.GONE
+            
+            // Hide local video preview to focus on remote user
+            findViewById<RelativeLayout>(R.id.draggableLocalVideoContainer).visibility = View.GONE
+            
+        } else {
+            // Restore UI controls
+            binding.btnMute.visibility = View.VISIBLE
+            binding.btnEndCall.visibility = View.VISIBLE
+            binding.chat.visibility = View.VISIBLE
+            
+            if (callType != "AUDIO") {
+                 binding.btnVideoToggle.visibility = View.VISIBLE
+                 binding.btnSwitchCamera.visibility = View.VISIBLE
+            }
+            
+            // Restore info views based on state
+            binding.tvUserInfo.visibility = View.VISIBLE
+            if (isCallActive) {
+                binding.tvTimer.visibility = View.VISIBLE
+                if (isVideoEnabled) {
+                     findViewById<RelativeLayout>(R.id.draggableLocalVideoContainer).visibility = View.VISIBLE
+                }
+            } else {
+                binding.tvCallStatus.visibility = View.VISIBLE
+            }
+        }
     }
 
     override fun onDestroy() {

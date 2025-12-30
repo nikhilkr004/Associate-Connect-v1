@@ -147,33 +147,7 @@
                     android:textColor="@color/green" />
             </LinearLayout>
 
-            <LinearLayout
-                android:id="@+id/linearLayout61"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/_10sdp"
-                android:layout_marginTop="@dimen/_5sdp"
-                android:layout_marginEnd="@dimen/_10sdp"
-                android:orientation="vertical"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@+id/linearLayout5">
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Employee ID/Staff Number"
-                    android:textSize="20sp" />
 
-                <EditText
-                    android:id="@+id/employeeId"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/_5sdp"
-                    android:background="@drawable/edittext_bg"
-                    android:drawablePadding="@dimen/_5sdp"
-                    android:padding="@dimen/_10sdp"
-                    android:textColor="@color/green" />
-            </LinearLayout>
 
 
             <TextView
@@ -244,164 +218,6 @@
                 app:layout_constraintStart_toStartOf="@+id/linearLayout7"
                 app:layout_constraintTop_toBottomOf="@+id/linearLayout7">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/_10sdp"
-                    android:text="Experience"
-                    android:textSize="20sp" />
-
-                <EditText
-                    android:id="@+id/experience"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/_10sdp"
-                    android:layout_marginTop="@dimen/_5sdp"
-                    android:layout_marginEnd="@dimen/_10sdp"
-                    android:background="@drawable/edittext_bg"
-                    android:drawablePadding="@dimen/_5sdp"
-                    android:hint="simply type 2,3"
-                    android:inputType="number"
-                    android:padding="@dimen/_10sdp"
-                    android:textColor="@color/green" />
-                <!-- Language Selection -->
-                <!-- Language Preference Selection -->
-                <TextView
-                    android:id="@+id/languagePreferenceLabel"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/_10sdp"
-                    android:layout_marginTop="@dimen/_10sdp"
-                    android:layout_marginEnd="@dimen/_10sdp"
-                    android:fontFamily="@font/orienta"
-                    android:text="Preferred Communication Language"
-                    android:textSize="20sp"
-                    app:layout_constraintTop_toBottomOf="@+id/selectCertificate" />
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/_10sdp"
-                    android:layout_marginTop="@dimen/_5sdp"
-                    android:layout_marginEnd="@dimen/_10sdp"
-                    android:orientation="horizontal"
-                    android:weightSum="2"
-                    app:layout_constraintTop_toBottomOf="@+id/languagePreferenceLabel">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="horizontal">
-
-                        <CheckBox
-                            android:id="@+id/englishCheckBox"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginEnd="@dimen/_5sdp" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center_vertical"
-                            android:text="English"
-                            android:textSize="18sp" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="horizontal">
-
-                        <CheckBox
-                            android:id="@+id/hindiCheckBox"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginEnd="@dimen/_5sdp" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center_vertical"
-                            android:text="हिंदी (Hindi)"
-                            android:textSize="18sp" />
-                    </LinearLayout>
-                </LinearLayout>
-
-                <TextView
-                    android:id="@+id/textView4"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/_10sdp"
-                    android:layout_marginTop="@dimen/_5sdp"
-                    android:layout_marginEnd="@dimen/_10sdp"
-                    android:fontFamily="@font/orienta"
-                    android:text="Specialization"
-                    android:textSize="20sp"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@+id/linearLayout7" />
-
-                <LinearLayout
-                    android:id="@+id/linearLayout8"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/_10sdp"
-                    android:layout_marginTop="@dimen/_5sdp"
-                    android:layout_marginEnd="@dimen/_10sdp"
-                    android:orientation="vertical"
-                    app:layout_constraintEnd_toEndOf="@id/textView4"
-                    app:layout_constraintStart_toStartOf="@id/textView4"
-                    app:layout_constraintTop_toBottomOf="@id/textView4">
-
-                    <TextView
-                        android:id="@+id/tvSelectionCount"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginEnd="@dimen/_5sdp"
-                        android:text="Selected 0/8"
-                        android:textSize="18sp" />
-
-                    <LinearLayout
-                        android:id="@+id/chipContainer"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="center_horizontal"
-                        android:layout_marginTop="16dp"
-                        android:gravity="center"
-                        android:orientation="vertical" />
-                </LinearLayout>
-
-                <TextView
-                    android:id="@+id/selectCertificate"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/_10sdp"
-                    android:layout_marginTop="@dimen/_5sdp"
-                    android:layout_marginEnd="@dimen/_10sdp"
-                    android:background="@drawable/male_female_bg"
-                    android:fontFamily="@font/orienta"
-                    android:padding="@dimen/_5sdp"
-                    android:text="certifications"
-                    android:textAlignment="center"
-                    android:textSize="20sp"
-                    android:textStyle="bold"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@+id/linearLayout8" />
-
-                <androidx.recyclerview.widget.RecyclerView
-                    android:id="@+id/recyclerview"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/_10sdp"
-                    android:layout_marginTop="@dimen/_5sdp"
-                    android:layout_marginEnd="@dimen/_10sdp"
-                    app:layout_constraintEnd_toEndOf="@+id/selectCertificate"
-                    app:layout_constraintStart_toStartOf="@+id/selectCertificate"
-                    app:layout_constraintTop_toBottomOf="@+id/selectCertificate" />
-
 
                 <TextView
                     android:id="@+id/submit"
@@ -413,6 +229,7 @@
                     android:background="@drawable/primary_button_bg"
                     android:padding="@dimen/_10sdp"
                     android:text="Submit"
+                    android:layout_marginTop="@dimen/_20sdp"
                     android:textAlignment="center"
                     android:textColor="@color/white"
                     android:textSize="20sp"

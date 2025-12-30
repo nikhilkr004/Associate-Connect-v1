@@ -50,6 +50,11 @@ class AdvisorAudioCallActivity : AppCompatActivity(), ZegoCallManager.ZegoEventL
     private var userName: String = "User"
     private var userProfileImage: String? = null
 
+    private var bookingCategory: String = "Instant"
+    private var fixedSessionAmount: Double = 0.0
+    private var sessionDurationSeconds: Long = 0
+    private var studentId: String = ""
+
     // Permission launcher for Microphone only
     private val requestPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -75,6 +80,21 @@ class AdvisorAudioCallActivity : AppCompatActivity(), ZegoCallManager.ZegoEventL
         currentCallId = intent.getStringExtra("CALL_ID") ?: ""
         val bookingRequestId = intent.getStringExtra("BOOKING_REQUEST_ID") ?: ""
         channelName = intent.getStringExtra("CHANNEL_NAME") ?: AppConstants.DEFAULT_CHANNEL_NAME
+        
+        // Initial Intent Read (will be verified by fetch)
+        bookingCategory = intent.getStringExtra("BOOKING_CATEGORY") ?: "Instant"
+        fixedSessionAmount = intent.getDoubleExtra("SESSION_AMOUNT", 0.0)
+        sessionDurationSeconds = intent.getLongExtra("SESSION_DURATION", 1800)
+        
+        // ⚡ Urgency Level Rule: Immediate Client-Side Mode Check
+        val urgencyLevel = intent.getStringExtra("urgencyLevel") ?: ""
+        if (urgencyLevel == "Scheduled") {
+             Log.d("AdvisorAudio", "Urgency Rule Applied: Detected Scheduled Booking via Intent")
+             bookingCategory = "Scheduled"
+             if (sessionDurationSeconds == 0L) sessionDurationSeconds = 1800
+        }
+        
+        updateUIForBookingType() // ⚡ Apply UI Immediately
 
         if (currentCallId.isEmpty()) {
             Toast.makeText(this, "Call ID not found", Toast.LENGTH_SHORT).show()
@@ -84,8 +104,45 @@ class AdvisorAudioCallActivity : AppCompatActivity(), ZegoCallManager.ZegoEventL
 
         initializeUI()
         checkPermissionsAndInitialize()
-        fetchUserDetails(bookingRequestId)
+        fetchBookingDetailsAndStartService()
         setupCallControls()
+    }
+
+    private fun fetchBookingDetailsAndStartService() {
+        val bookingRequestId = intent.getStringExtra("BOOKING_REQUEST_ID") ?: return
+        
+        // 1. Try Scheduled Booking FIRST
+        db.collection("scheduled_bookings").document(bookingRequestId).get()
+            .addOnSuccessListener { document ->
+                if (document.exists()) {
+                    Log.d("AdvisorAudio", "Confirmed Scheduled Booking: $bookingRequestId")
+                    bookingCategory = "Scheduled"
+                    fixedSessionAmount = document.getDouble("sessionAmount") ?: 0.0
+                    sessionDurationSeconds = document.getLong("sessionDuration") ?: 1800
+                    studentId = document.getString("studentId") ?: ""
+                    updateUIForBookingType()
+                    fetchUserDetails(bookingRequestId)
+                } else {
+                    // 2. Fallback to Instant
+                    Log.d("AdvisorAudio", "Not scheduled. Treating as Instant: $bookingRequestId")
+                    bookingCategory = "Instant"
+                    updateUIForBookingType()
+                    fetchUserDetails(bookingRequestId)
+                }
+            }
+            .addOnFailureListener {
+                 fetchUserDetails(bookingRequestId)
+            }
+    }
+
+    private fun updateUIForBookingType() {
+        if (bookingCategory == "Scheduled") {
+            binding.tvRateInfo.text = "Prepaid Session"
+            binding.tvEarningStatus.text = "Fixed Earning: ₹${fixedSessionAmount}"
+        } else {
+             binding.tvRateInfo.text = "Rate: ₹${AppConstants.PAYMENT_RATE_PER_MINUTE}/min"
+             binding.tvEarningStatus.text = "Earning per minute"
+        }
     }
 
     private fun initializeUI() {
@@ -122,9 +179,7 @@ class AdvisorAudioCallActivity : AppCompatActivity(), ZegoCallManager.ZegoEventL
                 // Audio configuration
                 zegoManager.enableCamera(false) // Strictly disable camera
                 zegoManager.muteMicrophone(false) // Unmute initially
-                zegoManager.setSpeaker(false) // Default to Earpiece logic, or Speaker? Usually earpiece for calls, speaker for video.
-                // Let's default to Speaker for "Audio Call UI" style or Earpiece? 
-                // Phones usually default to Earpiece. Let's start with Speaker OFF (Earpiece).
+                zegoManager.setSpeaker(false) // Default to Earpiece logic
                 
                 binding.tvEarningStatus.text = "Waiting for user..."
 
@@ -145,11 +200,16 @@ class AdvisorAudioCallActivity : AppCompatActivity(), ZegoCallManager.ZegoEventL
 
     private fun fetchUserDetails(bookingRequestId: String) {
         if (bookingRequestId.isNotEmpty()) {
-            db.collection("bookingRequests").document(bookingRequestId).get()
+            val collection = if (bookingCategory == "Scheduled") "scheduled_bookings" else "bookingRequests"
+            db.collection(collection).document(bookingRequestId).get()
                 .addOnSuccessListener { document ->
                     if (document.exists()) {
                         userName = document.getString("userName") ?: "User"
                         userProfileImage = document.getString("userProfileImage")
+                        // If studentId wasn't fetched from scheduled logic
+                        if (studentId.isEmpty()) {
+                            studentId = document.getString("studentId") ?: document.getString("userId") ?: ""
+                        }
 
                         binding.tvUserName.text = userName
                         
@@ -235,14 +295,37 @@ class AdvisorAudioCallActivity : AppCompatActivity(), ZegoCallManager.ZegoEventL
     private fun startCallTimer() {
         callTimer?.cancel()
         callStartTime = System.currentTimeMillis()
-        callTimer = Timer()
-        callTimer?.scheduleAtFixedRate(object : TimerTask() {
-            override fun run() {
-                runOnUiThread {
-                    updateCallTimer()
-                }
+        
+        // Scheduled Timer Logic Support (Optional but good for consistency)
+        if (bookingCategory == "Scheduled" && sessionDurationSeconds > 0) {
+            val timerTask = object : TimerTask() {
+                 var remaining = sessionDurationSeconds
+                 override fun run() {
+                     remaining--
+                     runOnUiThread {
+                         val m = remaining / 60
+                         val s = remaining % 60
+                         binding.tvTimer.text = String.format("%02d:%02d", m, s)
+                         if (remaining <= 0) {
+                             cancel()
+                             actuallyEndCall()
+                         }
+                     }
+                 }
             }
-        }, 1000, 1000)
+            callTimer = Timer()
+            callTimer?.scheduleAtFixedRate(timerTask, 1000, 1000)
+        } else {
+            // Instant
+            callTimer = Timer()
+            callTimer?.scheduleAtFixedRate(object : TimerTask() {
+                override fun run() {
+                    runOnUiThread {
+                        updateCallTimer()
+                    }
+                }
+            }, 1000, 1000)
+        }
         Log.d("AdvisorAudio", "Timer started")
     }
 
@@ -251,10 +334,6 @@ class AdvisorAudioCallActivity : AppCompatActivity(), ZegoCallManager.ZegoEventL
         val minutes = elapsedSeconds / 60
         val seconds = elapsedSeconds % 60
         binding.tvTimer.text = String.format("%02d:%02d", minutes, seconds)
-        
-        // Calculate dynamic earnings if needed to show
-        val earnings = (elapsedSeconds / 60.0) * AppConstants.PAYMENT_RATE_PER_MINUTE
-        // binding.tvEarningStatus.text = "Earned: ₹${String.format("%.2f", earnings)}"
     }
 
     private fun showEndCallConfirmation() {
@@ -276,7 +355,7 @@ class AdvisorAudioCallActivity : AppCompatActivity(), ZegoCallManager.ZegoEventL
         
         if (callStartTime > 0) {
             val elapsedSeconds = (System.currentTimeMillis() - callStartTime) / 1000
-            val totalEarnings = (elapsedSeconds / 60.0) * AppConstants.PAYMENT_RATE_PER_MINUTE
+            val totalEarnings = if (bookingCategory == "Scheduled") fixedSessionAmount else (elapsedSeconds / 60.0) * AppConstants.PAYMENT_RATE_PER_MINUTE
             Toast.makeText(this, "Call Ended. Earned: ₹${String.format("%.2f", totalEarnings)}", Toast.LENGTH_LONG).show()
         } else {
              Toast.makeText(this, "Call Ended", Toast.LENGTH_SHORT).show()
@@ -288,7 +367,15 @@ class AdvisorAudioCallActivity : AppCompatActivity(), ZegoCallManager.ZegoEventL
     private fun updateCallEndStatus() {
         val endTime = Timestamp.now()
         val elapsedSeconds = if (callStartTime > 0) (System.currentTimeMillis() - callStartTime) / 1000 else 0L
-        val totalAmount = (elapsedSeconds / 60.0) * AppConstants.PAYMENT_RATE_PER_MINUTE
+        
+        var rateOrAmount = 0.0
+        if (bookingCategory == "Scheduled") {
+             rateOrAmount = fixedSessionAmount
+        } else {
+             rateOrAmount = AppConstants.PAYMENT_RATE_PER_MINUTE
+        }
+        
+        val totalAmount = if (bookingCategory == "Scheduled") fixedSessionAmount else (elapsedSeconds / 60.0) * rateOrAmount
 
         val updates = hashMapOf<String, Any>(
             "status" to "ended",
@@ -302,12 +389,21 @@ class AdvisorAudioCallActivity : AppCompatActivity(), ZegoCallManager.ZegoEventL
         
         // Update Booking
         val bookingRequestId = intent.getStringExtra("BOOKING_REQUEST_ID") ?: ""
-        val bookingCategory = intent.getStringExtra("BOOKING_CATEGORY") ?: "Instant"
+        
         if (bookingRequestId.isNotEmpty()) {
              val bookingRepository = com.example.associateconnect.data.repository.BookingRepository()
              lifecycleScope.launch {
                  val isInstant = bookingCategory == "Instant"
-                 bookingRepository.markBookingAsCompleted(bookingRequestId, elapsedSeconds, isInstant)
+                 val targetUserId = if (studentId.isNotEmpty()) studentId else "UNKNOWN"
+                 
+                 bookingRepository.completeBookingWithTransaction(
+                    bookingId = bookingRequestId,
+                    userId = targetUserId,
+                    advisorId = auth.currentUser?.uid ?: "",
+                    callDurationSeconds = elapsedSeconds,
+                    ratePerMinute = rateOrAmount,
+                    isInstant = isInstant
+                 )
              }
         }
     }

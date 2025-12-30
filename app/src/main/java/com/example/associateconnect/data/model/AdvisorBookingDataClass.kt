@@ -47,14 +47,18 @@ data class AdvisorBookingDataClass(
     val callEndedAt: Timestamp? = null,
     
     // Category: Instant or Scheduled
-    var bookingCategory: String = "Instant"
+    var bookingCategory: String = "Instant",
+
+    // Room ID / Channel Name
+    val roomId: String = ""
 ) : Parcelable {
 
     // Constructor for Firestore
     constructor() : this(
         bookingId = "",
         studentId = "",
-        bookingTimestamp = null
+        bookingTimestamp = null,
+        roomId = ""
     )
 
     fun isResponseExpired(): Boolean {
@@ -81,10 +85,12 @@ data class AdvisorBookingDataClass(
     // 🔥 FIX: Safe timestamp conversion methods
     fun getFormattedBookingTime(): String {
         return try {
-            val timestamp = bookingTimestamp ?: Timestamp.now()
-            val date = java.text.SimpleDateFormat("hh:mm a", java.util.Locale.getDefault())
-                .format(timestamp.toDate())
-            date
+            if (bookingTimestamp != null) {
+                java.text.SimpleDateFormat("hh:mm a", java.util.Locale.getDefault())
+                    .format(bookingTimestamp!!.toDate())
+            } else {
+                "Time N/A"
+            }
         } catch (e: Exception) {
             "Time not available"
         }
@@ -92,10 +98,12 @@ data class AdvisorBookingDataClass(
 
     fun getFormattedDate(): String {
         return try {
-            val timestamp = bookingTimestamp ?: Timestamp.now()
-            val date = java.text.SimpleDateFormat("dd MMM yyyy", java.util.Locale.getDefault())
-                .format(timestamp.toDate())
-            date
+            if (bookingTimestamp != null) {
+                java.text.SimpleDateFormat("dd MMM yyyy", java.util.Locale.getDefault())
+                    .format(bookingTimestamp!!.toDate())
+            } else {
+                "Date N/A"
+            }
         } catch (e: Exception) {
             "Date not available"
         }
@@ -103,7 +111,8 @@ data class AdvisorBookingDataClass(
 
     // 🔥 ADD: Get timestamp as Long for calculations
     fun getBookingTimestampAsLong(): Long {
-        return bookingTimestamp?.toDate()?.time ?: System.currentTimeMillis()
+        // Default to 0L check to prevent "Today" false positives
+        return bookingTimestamp?.toDate()?.time ?: 0L
     }
     
     fun getAdvisorResponseDeadlineAsLong(): Long {

@@ -1,16 +1,19 @@
 package com.example.associateconnect.ui.activity
 
 import android.os.Bundle
+import android.view.View
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.associateconnect.R
 import com.example.associateconnect.databinding.ActivityNotificationBinding
 import com.example.associateconnect.data.model.NotificationItem
+import com.example.associateconnect.data.repository.NotificationRepository
 import com.example.associateconnect.ui.adapters.NotificationAdapter
-import java.util.UUID
+import kotlinx.coroutines.launch
 
 class NotificationActivity : AppCompatActivity() {
     
@@ -19,6 +22,7 @@ class NotificationActivity : AppCompatActivity() {
     }
     
     private lateinit var adapter: NotificationAdapter
+    private val repository = NotificationRepository()
     
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -32,7 +36,7 @@ class NotificationActivity : AppCompatActivity() {
         }
         
         setupUI()
-        loadDummyData()
+        loadNotifications()
     }
     
     private fun setupUI() {
@@ -40,34 +44,55 @@ class NotificationActivity : AppCompatActivity() {
             finish()
         }
         
-
-        
         adapter = NotificationAdapter(emptyList()) { item ->
-            // Handle click
+            // Mark as read when clicked
+            lifecycleScope.launch {
+                repository.markAsRead(item.id)
+                // Reload to update UI
+                loadNotifications()
+            }
         }
         binding.rvNotifications.layoutManager = LinearLayoutManager(this)
         binding.rvNotifications.adapter = adapter
     }
     
-    private fun loadDummyData() {
-        // As per user request "UI like this image", using static data
-        val list = listOf(
-            NotificationItem(
-                id = UUID.randomUUID().toString(),
-                message = "Your profile image was removed since it might not be original. Learn more",
-                timestamp = System.currentTimeMillis() - 32000 // 32s ago
-            ),
-            NotificationItem(
-                id = UUID.randomUUID().toString(),
-                message = "Tell us about your business and we'll give you personalized recommendations",
-                timestamp = System.currentTimeMillis() - 3600000 // 1h ago
-            ),
-             NotificationItem(
-                id = UUID.randomUUID().toString(),
-                message = "New Student Booking Request from Rahul",
-                timestamp = System.currentTimeMillis() - 7200000 
-            )
-        )
-        adapter.updateList(list)
+    private fun loadNotifications() {
+        // Show loading
+        binding.progressBar?.visibility = View.VISIBLE
+        binding.tvEmptyState?.visibility = View.GONE
+        
+        lifecycleScope.launch {
+            try {
+                val notifications = repository.getAdvisorNotifications()
+                
+                binding.progressBar?.visibility = View.GONE
+                
+                if (notifications.isEmpty()) {
+                    // Show empty state
+                    binding.tvEmptyState?.visibility = View.VISIBLE
+                    binding.tvEmptyState?.text = "No notifications yet"
+                } else {
+                    binding.tvEmptyState?.visibility = View.GONE
+                    adapter.updateList(notifications)
+                }
+            } catch (e: Exception) {
+                binding.progressBar?.visibility = View.GONE
+                com.example.associateconnect.DialogUtils.showStatusDialog(
+                    this@NotificationActivity,
+                    false,
+                    "Error",
+                    "Failed to load notifications: ${e.message}"
+                )
+                binding.tvEmptyState?.visibility = View.VISIBLE
+                binding.tvEmptyState?.text = "Failed to load notifications"
+            }
+        }
+    }
+    
+    override fun onResume() {
+        super.onResume()
+        // Refresh notifications when activity resumes
+        loadNotifications()
     }
 }
+

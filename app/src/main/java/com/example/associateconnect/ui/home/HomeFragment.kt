@@ -171,7 +171,7 @@ class HomeFragment : Fragment() {
         
         viewModel.navigateToCall.observe(viewLifecycleOwner) { callInfo ->
             callInfo?.let { info ->
-                val intent = Intent(requireContext(), AdvisorVideoCallActivity::class.java).apply {
+                val intent = Intent(requireContext(), com.example.associateconnect.ChatActivity::class.java).apply {
                     putExtra("CALL_ID", info.id)
                     putExtra("CHANNEL_NAME", info.channelName)
                     putExtra("BOOKING_REQUEST_ID", info.bookingId)
@@ -179,6 +179,7 @@ class HomeFragment : Fragment() {
                     putExtra("receiverId", info.receiverId)
                     putExtra("advisorName", info.advisorName)
                     putExtra("BOOKING_CATEGORY", info.bookingCategory)
+                    putExtra("CALL_TYPE", info.callType)
                 }
                 startActivity(intent)
                 viewModel.onCallNavigationHandled()
