@@ -17,6 +17,8 @@ import com.example.associateconnect.R
 import com.example.associateconnect.databinding.ActivityTermsConditionsBinding
 import com.example.associateconnect.databinding.FragmentProfileBinding
 import com.example.associateconnect.ui.activity.TermsConditionsActivity
+import com.example.associateconnect.ui.wallet.WalletActivity
+import com.example.associateconnect.ui.wallet.BankDetailsActivity
 import com.example.associateconnect.utils.Resource
 import com.google.firebase.auth.FirebaseAuth
 
@@ -84,28 +86,33 @@ class ProfileFragment : Fragment() {
         // Payment Method
         binding.btnPaymentMethod.setOnClickListener {
             // Navigate to Wallet Activity
-            val intent = Intent(requireContext(), com.example.associateconnect.ui.activity.WalletActivity::class.java)
+            val intent = Intent(requireContext(), WalletActivity::class.java)
             startActivity(intent)
         }
         
         // Medical History
         binding.btnMedicalHistory.setOnClickListener {
-            Toast.makeText(requireContext(), "Medical History", Toast.LENGTH_SHORT).show()
+            Toast.makeText(requireContext(), "Comming....", Toast.LENGTH_SHORT).show()
             // Navigate to Medical History
         }
         
         // Care Coordination
         binding.btnCareCoordination.setOnClickListener {
-            Toast.makeText(requireContext(), "Care Coordination", Toast.LENGTH_SHORT).show()
+            Toast.makeText(requireContext(), "Comming....", Toast.LENGTH_SHORT).show()
             // Navigate to Care Coordination
         }
         
         // Favorite Doctors
         binding.btnFavoriteDoctors.setOnClickListener {
-            Toast.makeText(requireContext(), "Favorite Doctors", Toast.LENGTH_SHORT).show()
+            Toast.makeText(requireContext(), "Working.....", Toast.LENGTH_SHORT).show()
             // Navigate to Favorite Doctors
         }
         
+        // Add Account
+        binding.btnAddAccount.setOnClickListener {
+            val intent = Intent(requireContext(), com.example.associateconnect.ui.wallet.BankDetailsActivity::class.java)
+            startActivity(intent)
+        }
         
         // Help & Support
         binding.btnHelpSupport.setOnClickListener {
@@ -119,15 +126,15 @@ class ProfileFragment : Fragment() {
         }
         
         // Light Mood Switch
-        val sharedPrefs = requireContext().getSharedPreferences("AppPreferences", android.content.Context.MODE_PRIVATE)
-        val isLightMode = sharedPrefs.getBoolean("light_mode", false)
-        binding.switchLightMood.isChecked = isLightMode
+        // val sharedPrefs = requireContext().getSharedPreferences("AppPreferences", android.content.Context.MODE_PRIVATE)
+        // val isLightMode = sharedPrefs.getBoolean("light_mode", false)
+        // binding.switchLightMood.isChecked = isLightMode
         
-        binding.switchLightMood.setOnCheckedChangeListener { _, isChecked ->
-            sharedPrefs.edit().putBoolean("light_mode", isChecked).apply()
-            Toast.makeText(requireContext(), if (isChecked) "Light Mode Enabled" else "Light Mode Disabled", Toast.LENGTH_SHORT).show()
-            // You can implement actual theme change here
-        }
+        // binding.switchLightMood.setOnCheckedChangeListener { _, isChecked ->
+        //     sharedPrefs.edit().putBoolean("light_mode", isChecked).apply()
+        //     Toast.makeText(requireContext(), if (isChecked) "Light Mode Enabled" else "Light Mode Disabled", Toast.LENGTH_SHORT).show()
+        //     // You can implement actual theme change here
+        // }
         
         // Terms & Conditions
         binding.termAndCondition.setOnClickListener {

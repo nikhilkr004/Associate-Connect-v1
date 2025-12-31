@@ -48,7 +48,7 @@
         android:layout_margin="16dp"
         app:cardCornerRadius="16dp"
         app:cardElevation="8dp"
-        app:cardBackgroundColor="#212121"
+        app:cardBackgroundColor="@color/light_gray"
         app:layout_constraintTop_toBottomOf="@+id/toolbar">
 
         <androidx.constraintlayout.widget.ConstraintLayout
@@ -71,12 +71,23 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="$ 1,250.00"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/green"
                 android:textSize="32sp"
                 android:textStyle="bold"
                 android:layout_marginTop="8dp"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@+id/tvBalanceLabel" />
+
+            <TextView
+                android:id="@+id/tvPendingWithdrawals"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Pending: ₹ 0.00"
+                android:textColor="#FFB74D"
+                android:textSize="14sp"
+                android:layout_marginTop="4dp"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@+id/tvTotalBalance" />
 
             <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/btnWithdraw"
@@ -86,9 +97,9 @@
                 android:textColor="#FFFFFF"
                 android:background="@drawable/primary_button_bg"
                 android:paddingHorizontal="24dp"
-                android:layout_marginTop="24dp"
+                android:layout_marginTop="16dp"
                 app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@+id/tvTotalBalance" />
+                app:layout_constraintTop_toBottomOf="@+id/tvPendingWithdrawals" />
 
         </androidx.constraintlayout.widget.ConstraintLayout>
     </androidx.cardview.widget.CardView>
@@ -99,7 +110,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="Recent Transactions"
-        android:textColor="#000000"
+        android:textColor="@color/green"
         android:textSize="18sp"
         android:textStyle="bold"
         android:layout_marginStart="16dp"

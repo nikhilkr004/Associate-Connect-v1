@@ -21,13 +21,13 @@ class SupportRepository {
         
         photoUris.forEachIndexed { index, uri ->
             try {
-                // Compress image before upload
+                // Compress image before upload with maximum compression
                 val compressedUri = com.example.associateconnect.utils.ImageCompressor.compressImage(
                     context = com.example.associateconnect.MyApplication.applicationContext(),
                     imageUri = uri,
-                    maxWidth = 1024,
-                    maxHeight = 1024,
-                    quality = 80
+                    maxWidth = 800,   // Reduced from 1024 for more compression
+                    maxHeight = 800,  // Reduced from 1024 for more compression
+                    quality = 60      // Reduced from 80 for more compression
                 )
                 
                 val uploadUri = compressedUri ?: uri
@@ -63,8 +63,11 @@ class SupportRepository {
             
             // Fetch user details
             val userDoc = db.collection("advisors").document(currentUser.uid).get().await()
-            val userName = userDoc.getString("name") ?: "Unknown"
-            val userEmail = userDoc.getString("email") ?: currentUser.email ?: "No email"
+            
+            // Access nested basicInfo fields safely
+            val basicInfo = userDoc.get("basicInfo") as? Map<String, Any>
+            val userName = basicInfo?.get("name") as? String ?: "Unknown"
+            val userEmail = basicInfo?.get("email") as? String ?: currentUser.email ?: "No email"
             
             val ticket = SupportTicket(
                 ticketId = ticketId,

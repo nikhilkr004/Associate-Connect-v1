@@ -146,10 +146,30 @@ data class EarningsInfo(
     val todayEarnings: Double = 0.0,
     val thisWeekEarnings: Double = 0.0,
     val thisMonthEarnings: Double = 0.0,
-    val pendingBalance: Double = 0.0
+    val pendingBalance: Double = 0.0,
+    val pendingWithdrawals: Double = 0.0,
+    val totalWithdrawn: Double = 0.0
 ) : Parcelable
 
-// 🚀 Final Advisor Data Class (MINIMUM NODES)
+// � 12. Bank Account Details
+@Parcelize
+data class BankDetails(
+    val accountHolderName: String = "",
+    val accountNumber: String = "",
+    val ifscCode: String = "",
+    val bankName: String = "",
+    val branchName: String = "",
+    val accountType: String = "Savings", // Savings, Current, Salary
+    val panNumber: String = "",         // For tax compliance
+    val upiId: String = "",             // Optional
+    val linkedMobile: String = "",      // Mobile linked to account
+    val isVerified: Boolean = false,    // Admin verification status
+    val addedAt: Timestamp = Timestamp.now(),
+    val updatedAt: Timestamp = Timestamp.now()
+) : Parcelable
+
+
+// �🚀 Final Advisor Data Class (MINIMUM NODES)
 @Parcelize
 data class AdvisorDataClass(
     val basicInfo: BasicInfo = BasicInfo(),
@@ -162,7 +182,8 @@ data class AdvisorDataClass(
     val performanceInfo: PerformanceInfo = PerformanceInfo(),
     val resources: Resources = Resources(),
     val timeInfo: TimeInfo = TimeInfo(),
-    val earningsInfo: EarningsInfo = EarningsInfo()
+    val earningsInfo: EarningsInfo = EarningsInfo(),
+    val bankDetails: BankDetails = BankDetails()
 ) : Parcelable {
     // Get full professional title
     fun getProfessionalTitle(): String {

@@ -4,6 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:padding="12dp"
+    android:layout_marginBottom="8dp"
     android:background="@drawable/rounded_bg_white">
 
     <ImageView
@@ -12,7 +13,7 @@
         android:layout_height="40dp"
         android:src="@drawable/money" 
         app:tint="#4CAF50"
-        android:background="@drawable/circle_bg_light"
+        android:background="#E8F5E9"
         android:padding="8dp"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
@@ -23,8 +24,9 @@
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:layout_marginStart="12dp"
+        android:layout_marginEnd="8dp"
         app:layout_constraintStart_toEndOf="@+id/ivIcon"
-        app:layout_constraintEnd_toStartOf="@+id/tvAmount"
+        app:layout_constraintEnd_toStartOf="@+id/llAmountStatus"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintBottom_toBottomOf="parent">
 
@@ -32,10 +34,12 @@
             android:id="@+id/tvDescription"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Video Call with Alex"
+            android:text="Video Call"
             android:textColor="#000000"
             android:textSize="14sp"
-            android:textStyle="bold" />
+            android:textStyle="bold"
+            android:maxLines="1"
+            android:ellipsize="end" />
 
         <TextView
             android:id="@+id/tvDate"
@@ -47,16 +51,36 @@
             android:layout_marginTop="2dp" />
     </LinearLayout>
 
-    <TextView
-        android:id="@+id/tvAmount"
+    <LinearLayout
+        android:id="@+id/llAmountStatus"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="+$50.00"
-        android:textColor="#4CAF50"
-        android:textSize="16sp"
-        android:textStyle="bold"
+        android:orientation="vertical"
+        android:gravity="end"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintBottom_toBottomOf="parent" />
+        app:layout_constraintBottom_toBottomOf="parent">
+
+        <TextView
+            android:id="@+id/tvAmount"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="+$50.00"
+            android:textColor="#4CAF50"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvStatus"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Completed"
+            android:textColor="#4CAF50"
+            android:textSize="12sp"
+            android:paddingHorizontal="6dp"
+            android:paddingVertical="2dp"
+            android:background="@drawable/rounded_bg_gray_light"
+            android:layout_marginTop="4dp" />
+    </LinearLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

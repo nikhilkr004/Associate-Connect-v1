@@ -98,6 +98,10 @@ dependencies {
     // MultiDex for older devices
     implementation("androidx.multidex:multidex:2.0.1")
 
+    // SDP & SSP for responsive UI
+    implementation("com.intuit.sdp:sdp-android:1.1.0")
+    implementation("com.intuit.ssp:ssp-android:1.1.0")
+
     // WorkManager for background tasks
     implementation("androidx.work:work-runtime-ktx:2.9.0")
 

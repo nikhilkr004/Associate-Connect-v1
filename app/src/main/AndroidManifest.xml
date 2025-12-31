@@ -59,6 +59,7 @@
         <activity
             android:name=".ui.activity.AdvisorOnboardingActivity"
             android:exported="false" />
+
         
         <activity
             android:name=".ui.activity.AdvisorInformationActivity"
@@ -90,8 +91,9 @@
             android:windowSoftInputMode="adjustResize"/>
             
         <activity
-            android:name=".ui.activity.WalletActivity"
-            android:exported="false"
+            android:name=".ui.wallet.WalletActivity"
+            android:exported="true"
+            android:configChanges="orientation|screenSize"
             android:screenOrientation="portrait"
             android:theme="@style/Theme.AppCompat.Light.NoActionBar"/>
         
@@ -109,6 +111,12 @@
 
         <activity
             android:name=".ui.activity.TermsConditionsActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.MaterialComponents.Light.NoActionBar"/>
+        
+        <activity
+            android:name=".ui.activity.BankDetailsActivity"
             android:exported="false"
             android:screenOrientation="portrait"
             android:theme="@style/Theme.MaterialComponents.Light.NoActionBar"/>

@@ -9,6 +9,7 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import com.example.associateconnect.R
 import com.example.associateconnect.databinding.FragmentDashboardBinding
+import com.example.associateconnect.ui.wallet.WalletActivity
 
 import com.google.firebase.auth.FirebaseAuth
 import com.github.mikephil.charting.charts.LineChart
@@ -63,7 +64,7 @@ class DashboardFragment : Fragment() {
     private fun setupCardsUI() {
         // Link to Wallet
         binding.cardLifetime.setOnClickListener {
-            val intent = android.content.Intent(requireContext(), com.example.associateconnect.ui.activity.WalletActivity::class.java)
+            val intent = android.content.Intent(requireContext(), WalletActivity::class.java)
             startActivity(intent)
         }
 

@@ -18,17 +18,17 @@ object ImageCompressor {
      * Compress image from URI and return a new URI pointing to the compressed file
      * @param context Application context
      * @param imageUri Original image URI
-     * @param maxWidth Maximum width (default 1024px)
-     * @param maxHeight Maximum height (default 1024px)
-     * @param quality Compression quality 0-100 (default 80)
+     * @param maxWidth Maximum width (default 800px for max compression)
+     * @param maxHeight Maximum height (default 800px for max compression)
+     * @param quality Compression quality 0-100 (default 60 for max compression)
      * @return URI of compressed image or null if failed
      */
     fun compressImage(
         context: Context,
         imageUri: Uri,
-        maxWidth: Int = 1024,
-        maxHeight: Int = 1024,
-        quality: Int = 80
+        maxWidth: Int = 800,
+        maxHeight: Int = 800,
+        quality: Int = 60
     ): Uri? {
         return try {
             // Read original bitmap

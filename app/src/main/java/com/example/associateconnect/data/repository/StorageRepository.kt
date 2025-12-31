@@ -48,8 +48,37 @@ class StorageRepository(private val context: Context) {
         return try {
             val inputStream = context.contentResolver.openInputStream(uri)
             val bitmap = BitmapFactory.decodeStream(inputStream)
+            inputStream?.close()
+            
+            // Resize bitmap to max 800x800 for better compression
+            val maxSize = 800
+            val width = bitmap.width
+            val height = bitmap.height
+            
+            val resizedBitmap = if (width > maxSize || height > maxSize) {
+                val aspectRatio = width.toFloat() / height.toFloat()
+                val newWidth: Int
+                val newHeight: Int
+                
+                if (aspectRatio > 1) {
+                    newWidth = maxSize
+                    newHeight = (maxSize / aspectRatio).toInt()
+                } else {
+                    newHeight = maxSize
+                    newWidth = (maxSize * aspectRatio).toInt()
+                }
+                
+                Bitmap.createScaledBitmap(bitmap, newWidth, newHeight, true)
+            } else {
+                bitmap
+            }
+            
             val outputStream = ByteArrayOutputStream()
-            bitmap.compress(Bitmap.CompressFormat.JPEG, 60, outputStream)
+            resizedBitmap.compress(Bitmap.CompressFormat.JPEG, 60, outputStream) // Reduced from 60 to 60%
+            
+            if (resizedBitmap != bitmap) resizedBitmap.recycle()
+            bitmap.recycle()
+            
             outputStream.toByteArray()
         } catch (e: Exception) {
             Log.e("StorageRepository", "Compression failed: ${e.message}")
