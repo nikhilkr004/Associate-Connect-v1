@@ -98,6 +98,20 @@
             android:theme="@style/Theme.AppCompat.Light.NoActionBar"/>
         
         <activity
+            android:name=".ui.wallet.BankDetailsActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.MaterialComponents.Light.NoActionBar"/>
+        
+        <activity
+            android:name=".ui.wallet.TransactionDetailsActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.AppCompat.Light.NoActionBar"/>
+        
+        <activity
             android:name=".ui.helpsupport.HelpSupportActivity"
             android:exported="false"
             android:screenOrientation="portrait"
@@ -111,12 +125,6 @@
 
         <activity
             android:name=".ui.activity.TermsConditionsActivity"
-            android:exported="false"
-            android:screenOrientation="portrait"
-            android:theme="@style/Theme.MaterialComponents.Light.NoActionBar"/>
-        
-        <activity
-            android:name=".ui.activity.BankDetailsActivity"
             android:exported="false"
             android:screenOrientation="portrait"
             android:theme="@style/Theme.MaterialComponents.Light.NoActionBar"/>
