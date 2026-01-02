@@ -172,7 +172,7 @@ class WalletActivity : AppCompatActivity() {
         }
         
         // Check if bank account exists
-        if (advisor.bankDetails.accountNumber.isEmpty()) {
+        if (advisor.bankAccounts.isEmpty()) {
             DialogUtils.showStatusDialog(
                 this,
                 false,
@@ -192,8 +192,8 @@ class WalletActivity : AppCompatActivity() {
         var selectedBank: BankDetails? = null
         var withdrawalAmount = 0.0
 
-        // Setup bank account list (using single bank for now, can extend to multiple)
-        val bankList = listOf(advisor.bankDetails)
+        // Use the list of accounts
+        val bankList = advisor.bankAccounts
         val bankAdapter = BankAccountSelectorAdapter(bankList) { bank ->
             selectedBank = bank
             updateSubmitButton(sheetBinding, withdrawalAmount, selectedBank)
@@ -238,7 +238,7 @@ class WalletActivity : AppCompatActivity() {
 
     private fun updateAmountBreakdown(binding: BottomSheetWithdrawalBinding, amount: Double) {
         val platformFee = WithdrawalRequest.calculatePlatformFee(amount)
-        val gst = WithdrawalRequest.calculateGST(platformFee)
+        val gst = WithdrawalRequest.calculateGST(amount)
         val tds = WithdrawalRequest.calculateTDS(amount)
         val totalDeductions = WithdrawalRequest.calculateTotalDeductions(platformFee, gst, tds)
         val netAmount = WithdrawalRequest.calculateNetAmount(amount, platformFee, gst, tds)
@@ -257,14 +257,14 @@ class WalletActivity : AppCompatActivity() {
             binding.layoutFee.visibility = View.GONE
         }
 
-        // GST (Always show if there's a platform fee)
+        // GST (Always show if there's a tax)
         if (gst > 0) {
             // Create GST row if not exists (reuse TDS layout for GST)
             binding.layoutTds.visibility = View.VISIBLE
             binding.tvTds.text = "- ₹ ${String.format("%.2f", gst)}"
             
             // Update label for GST
-            binding.tvGstLabel.text = "GST on Fee (18%)"
+            binding.tvGstLabel.text = "Tax (18%)"
         } else {
             binding.layoutTds.visibility = View.GONE
         }
@@ -321,7 +321,7 @@ class WalletActivity : AppCompatActivity() {
         lifecycleScope.launch {
             try {
                 val platformFee = WithdrawalRequest.calculatePlatformFee(amount)
-                val gst = WithdrawalRequest.calculateGST(platformFee)
+                val gst = WithdrawalRequest.calculateGST(amount)
                 val tds = WithdrawalRequest.calculateTDS(amount)
                 val totalDeductions = WithdrawalRequest.calculateTotalDeductions(platformFee, gst, tds)
                 val netAmount = WithdrawalRequest.calculateNetAmount(amount, platformFee, gst, tds)
@@ -363,7 +363,7 @@ class WalletActivity : AppCompatActivity() {
                         append("Withdrawal request submitted successfully!\n\n")
                         append("Requested Amount: ₹${String.format("%.2f", amount)}\n")
                         append("Platform Fee (5%): - ₹${String.format("%.2f", platformFee)}\n")
-                        append("GST (18%): - ₹${String.format("%.2f", gst)}\n")
+                        append("Tax (18%): - ₹${String.format("%.2f", gst)}\n")
                         if (tds > 0) {
                             append("TDS (10%): - ₹${String.format("%.2f", tds)}\n")
                         }

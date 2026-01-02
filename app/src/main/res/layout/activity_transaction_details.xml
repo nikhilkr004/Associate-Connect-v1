@@ -184,6 +184,19 @@
                         <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#F0F0F0" android:layout_marginVertical="12dp"/>
                         
                         <include layout="@layout/row_transaction_detail" android:id="@+id/rowNetAmount" />
+
+                        <!-- Dynamic Feedback Sections -->
+                        <View android:id="@+id/sepRejection" android:layout_width="match_parent" android:layout_height="1dp" android:background="#F0F0F0" android:layout_marginVertical="12dp" android:visibility="gone"/>
+                        <include layout="@layout/row_transaction_detail" android:id="@+id/rowRejectionReason" android:visibility="gone"/>
+
+                        <View android:id="@+id/sepUtr" android:layout_width="match_parent" android:layout_height="1dp" android:background="#F0F0F0" android:layout_marginVertical="12dp" android:visibility="gone"/>
+                        <include layout="@layout/row_transaction_detail" android:id="@+id/rowUtr" android:visibility="gone"/>
+
+                        <View android:id="@+id/sepPayment" android:layout_width="match_parent" android:layout_height="1dp" android:background="#F0F0F0" android:layout_marginVertical="12dp" android:visibility="gone"/>
+                        <include layout="@layout/row_transaction_detail" android:id="@+id/rowPaymentMode" android:visibility="gone"/>
+
+                        <View android:id="@+id/sepAdminNotes" android:layout_width="match_parent" android:layout_height="1dp" android:background="#F0F0F0" android:layout_marginVertical="12dp" android:visibility="gone"/>
+                        <include layout="@layout/row_transaction_detail" android:id="@+id/rowAdminNotes" android:visibility="gone"/>
                     </LinearLayout>
                 </androidx.cardview.widget.CardView>
                 

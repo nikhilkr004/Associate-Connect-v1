@@ -3,7 +3,6 @@ package com.example.associateconnect.ui.activity
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.pm.PackageManager
-import android.graphics.Color
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -70,6 +69,10 @@ class AdvisorVideoCallActivity : AppCompatActivity(), ZegoCallManager.ZegoEventL
     private var fixedSessionAmount: Double = 0.0
     private var studentId: String = ""
     private var remainingSeconds: Long = 0
+    private var isAdvisor = true // Default to true for Advisor App, but verify
+    
+    // Dynamic Pricing
+    private var currentRate: Double = AppConstants.PAYMENT_RATE_PER_MINUTE // Default Fallback
 
     // Modern permission request
     private val requestPermissionLauncher = registerForActivityResult(
@@ -109,6 +112,9 @@ class AdvisorVideoCallActivity : AppCompatActivity(), ZegoCallManager.ZegoEventL
         sessionDurationSeconds = intent.getLongExtra("SESSION_DURATION", 1800)
         fixedSessionAmount = intent.getDoubleExtra("SESSION_AMOUNT", 0.0)
         
+        // Identity: Retrieve User ID from Intent (Master Plan Phase 2A)
+        studentId = intent.getStringExtra("RECEIVER_ID") ?: intent.getStringExtra("userId") ?: ""
+        
         // ⚡ BK RULE: Immediate Client-Side Mode Check
         // ⚡ Urgency Level Rule: Immediate Client-Side Mode Check
         val urgencyLevel = intent.getStringExtra("urgencyLevel") ?: ""
@@ -132,13 +138,17 @@ class AdvisorVideoCallActivity : AppCompatActivity(), ZegoCallManager.ZegoEventL
         fetchBookingDetailsAndStartService()
         setupCallControls()
         setupProfileImageView()
+        
+        // Role Detection
+        checkUserRole()
     }
 
     private fun initializeUI() {
         binding.tvCallStatus.text = "Waiting for user to join..."
         binding.tvTimer.text = "00:00"
         binding.tvUserInfo.text = "Waiting for user..."
-//        binding.tvEarningInfo.text = "Earning: ₹60 per minute - Timer will start when user joins"
+        binding.tvEarningInfo.text = "Earning: ₹60 per minute - Timer will start when user joins"
+        binding.tvEarningInfo.visibility = View.GONE // Hidden until role check confirms
         binding.tvConnectionStatus.text = "Initializing..."
 
         // Make only local video visible initially
@@ -181,6 +191,44 @@ class AdvisorVideoCallActivity : AppCompatActivity(), ZegoCallManager.ZegoEventL
             .addOnFailureListener { e ->
                 Log.e("AdvisorCall", "Failed to fetch advisor profile: ${e.message}")
             }
+    }
+
+    private fun checkUserRole() {
+        val uid = auth.currentUser?.uid ?: return
+        db.collection("advisors").document(uid).get().addOnSuccessListener { doc ->
+            if (doc.exists()) {
+                 isAdvisor = true
+                 
+                 // Fetch Pricing Logic
+                 val pricingMap = doc.get("pricingInfo") as? Map<String, Any>
+                 // Check which rate to use (Scheduled vs Instant)
+                 if (bookingCategory == "Scheduled") {
+                     // Scheduled is fixed, usually pre-paid or fixed per session.
+                     // But for 'rate' display purposes, we might want to show session fee.
+                     // Rate is less relevant for Scheduled if it's fixed price.
+                 } else {
+                     // Instant - Fetch Dynamic Rate
+                     val fetchedRate = pricingMap?.get("instantVideoFee")?.toString()?.toDoubleOrNull()
+                     if (fetchedRate != null) {
+                         currentRate = fetchedRate
+                         Log.d("AdvisorCall", "Dynamic Video Rate Set: ₹$currentRate")
+                     }
+                 }
+
+                 binding.tvEarningInfo.text = "You are earning: ₹$currentRate/min"
+                 binding.tvEarningInfo.visibility = View.VISIBLE
+                 
+                 // Update Rate in Firestore if call is active/starting
+                 if (currentCallId.isNotEmpty()) {
+                     db.collection("videoCalls").document(currentCallId)
+                        .update("ratePerMinute", currentRate)
+                        .addOnFailureListener { Log.e("AdvisorCall", "Failed to update rate: ${it.message}") }
+                 }
+            } else {
+                 isAdvisor = false
+                 binding.tvEarningInfo.visibility = View.GONE
+            }
+        }.addOnFailureListener { isAdvisor = true } // Default to Advisor on error in Advisor App
     }
 
     private fun checkPermissionsAndInitialize() {
@@ -291,7 +339,7 @@ class AdvisorVideoCallActivity : AppCompatActivity(), ZegoCallManager.ZegoEventL
 
     private fun fetchUserDetails(bookingRequestId: String) {
         if (bookingRequestId.isNotEmpty()) {
-            val collectionName = if (bookingCategory == "Scheduled") "scheduled_bookings" else "bookingRequests"
+            val collectionName = if (bookingCategory == "Scheduled") "scheduled_bookings" else "instant_bookings"
             db.collection(collectionName).document(bookingRequestId).get()
                 .addOnSuccessListener { document ->
                     if (document.exists()) {
@@ -321,9 +369,20 @@ class AdvisorVideoCallActivity : AppCompatActivity(), ZegoCallManager.ZegoEventL
     private fun updateCallStatusInFirestore() {
         val updates = hashMapOf<String, Any>(
             "status" to "ongoing",
+            "status" to "ongoing",
             "callStartTime" to Timestamp.now(),
-            "advisorJoined" to true
+            "ratePerMinute" to currentRate // Write Rate Snapshot
         )
+        
+        if (isAdvisor) {
+            updates["advisorJoined"] = true
+            updates["advisorId"] = auth.currentUser?.uid ?: ""
+            // Do NOT touch userId
+        } else {
+             // If Student (unlikely in this app, but for shared code safety)
+             updates["userId"] = auth.currentUser?.uid ?: ""
+             // Do NOT touch advisorId
+        }
 
         db.collection("videoCalls").document(currentCallId)
             .update(updates)
@@ -500,18 +559,7 @@ class AdvisorVideoCallActivity : AppCompatActivity(), ZegoCallManager.ZegoEventL
         updateCallEndStatus()
         zegoManager.leaveRoom(channelName)
 
-        if (callStartTime > 0) {
-            val elapsedSeconds = (System.currentTimeMillis() - callStartTime) / 1000
-            val totalEarnings = (elapsedSeconds / 60) * AppConstants.PAYMENT_RATE_PER_MINUTE
-
-            Toast.makeText(
-                this,
-                "Call completed! Duration: ${elapsedSeconds / 60}m ${elapsedSeconds % 60}s | Earnings: ₹${String.format("%.2f", totalEarnings)}",
-                Toast.LENGTH_LONG
-            ).show()
-        } else {
-            Toast.makeText(this, "Call ended - User didn't join", Toast.LENGTH_SHORT).show()
-        }
+        Toast.makeText(this, "Call Ended. Processing details...", Toast.LENGTH_SHORT).show()
 
         Handler(Looper.getMainLooper()).postDelayed({
             finish()
@@ -534,7 +582,16 @@ class AdvisorVideoCallActivity : AppCompatActivity(), ZegoCallManager.ZegoEventL
                     updateUIForBookingType()
                     fetchUserDetails(bookingRequestId)
                 } else {
-                    // 2. Fallback to Instant
+                    // STRICT MODE CHECK: If Intent said Scheduled, DO NOT Fallback
+                    val urgencyLevel = intent.getStringExtra("urgencyLevel") ?: ""
+                    if (urgencyLevel == "Scheduled") {
+                        Log.e("AdvisorCall", "CRITICAL: Scheduled Booking Not Found in DB. Strict Mode blocks fallback.")
+                        Toast.makeText(this, "Error: Scheduled Booking not found.", Toast.LENGTH_LONG).show()
+                        finish()
+                        return@addOnSuccessListener
+                    }
+
+                    // 2. Fallback to Instant (using correct collection)
                     Log.d("AdvisorCall", "Not scheduled. Treating as Instant: $bookingRequestId")
                     bookingCategory = "Instant"
                     updateUIForBookingType()
@@ -543,7 +600,8 @@ class AdvisorVideoCallActivity : AppCompatActivity(), ZegoCallManager.ZegoEventL
             }
             .addOnFailureListener { e ->
                  Log.e("AdvisorCall", "Error checking booking type: ${e.message}")
-                 // Fallback
+                 // Fallback logic for error - also respect strict mode? 
+                 // For safety, if error, we might just try to fetch user details with current category assumption
                  fetchUserDetails(bookingRequestId)
             }
     }
@@ -559,57 +617,47 @@ class AdvisorVideoCallActivity : AppCompatActivity(), ZegoCallManager.ZegoEventL
     private fun updateCallEndStatus() {
         val endTime = Timestamp.now()
         
-        var rateOrAmount = 0.0
         var duration = 0L
         
         if (bookingCategory == "Scheduled") {
              duration = if (callStartTime > 0) (System.currentTimeMillis() - callStartTime) / 1000 else 0L
-             rateOrAmount = fixedSessionAmount
         } else {
              // Instant
              duration = if (callStartTime > 0) (System.currentTimeMillis() - callStartTime) / 1000 else 0L
-             rateOrAmount = AppConstants.PAYMENT_RATE_PER_MINUTE
         }
 
         val updates = hashMapOf<String, Any>(
             "status" to "ended",
             "callEndTime" to endTime,
-            "totalAmount" to if (bookingCategory == "Scheduled") fixedSessionAmount else (duration / 60.0) * rateOrAmount,
+            "endTime" to endTime, // Redundancy
             "duration" to duration,
-            "userJoined" to isUserJoined
+            "userJoined" to isUserJoined,
+            // Vital for Index.js to find the booking:
+            "bookingId" to (intent.getStringExtra("BOOKING_REQUEST_ID") ?: intent.getStringExtra("BOOKING_ID") ?: ""),
+            "endReason" to "advisor_ended",
+            "completedBy" to "advisor_app"
         )
+        
+        // Identity Fix for End Status
+        if (isAdvisor) {
+             updates["advisorId"] = auth.currentUser?.uid ?: ""
+             updates["userId"] = studentId // Ensure we keep the student ID
+        } else {
+             updates["userId"] = auth.currentUser?.uid ?: ""
+        }
 
         db.collection("videoCalls")
             .document(currentCallId)
             .update(updates)
             .addOnSuccessListener {
                 Log.d("AdvisorCall", "Call end status updated successfully")
+                Toast.makeText(this, "Call Ended. Payment will be processed.", Toast.LENGTH_SHORT).show()
             }
             .addOnFailureListener { e ->
                 Log.e("AdvisorCall", "Failed to update call end status: ${e.message}")
+                // Fallback: Try Set if Update fails (rare but possible if doc missing)
+                 db.collection("videoCalls").document(currentCallId).set(updates)
             }
-            
-        // Update Booking Status & Transaction
-        val bookingRequestId = intent.getStringExtra("BOOKING_REQUEST_ID") ?: ""
-        
-        if (bookingRequestId.isNotEmpty()) {
-             val bookingRepository = com.example.associateconnect.data.repository.BookingRepository()
-             lifecycleScope.launch {
-                 val isInstant = bookingCategory == "Instant"
-                 // Use studentId fetched earlier
-                 val targetUserId = if (studentId.isNotEmpty()) studentId else "UNKNOWN"
-                 
-                 bookingRepository.completeBookingWithTransaction(
-                    bookingId = bookingRequestId,
-                    userId = targetUserId,
-                    advisorId = auth.currentUser?.uid ?: "",
-                    callDurationSeconds = duration,
-                    ratePerMinute = rateOrAmount, // Pass Rate (Instant) or Fixed Amount (Scheduled)
-                    isInstant = isInstant
-                 )
-                 Log.d("AdvisorCall", "Booking completed transaction processed: $bookingRequestId")
-             }
-        }
     }
 
     // Zego Event Listeners

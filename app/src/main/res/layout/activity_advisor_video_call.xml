@@ -84,6 +84,18 @@
                 android:textColor="@color/white"
                 android:textSize="14sp" />
 
+            <!-- Earning Info (For Advisors) -->
+            <TextView
+                android:id="@+id/tvEarningInfo"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="Earning: ₹XX/min"
+                android:textColor="@color/green"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
             <!-- Timer -->
 
 

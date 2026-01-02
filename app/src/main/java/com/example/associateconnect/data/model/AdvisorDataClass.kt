@@ -183,7 +183,7 @@ data class AdvisorDataClass(
     val resources: Resources = Resources(),
     val timeInfo: TimeInfo = TimeInfo(),
     val earningsInfo: EarningsInfo = EarningsInfo(),
-    val bankDetails: BankDetails = BankDetails()
+    val bankAccounts: List<BankDetails> = emptyList()
 ) : Parcelable {
     // Get full professional title
     fun getProfessionalTitle(): String {

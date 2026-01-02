@@ -119,8 +119,49 @@ class TransactionDetailsActivity : AppCompatActivity() {
         bindRow(binding.rowPlatformFee, "Platform Fee (5%)", "-₹${String.format("%.2f", platformFee)}")
         bindRow(binding.rowGst, "GST (18%)", "-₹${String.format("%.2f", gst)}")
         
-        // Make Net Amount bold or distinct?
+        // Net Amount
         bindRow(binding.rowNetAmount, "Net Amount", "₹${String.format("%.2f", netAmount)}")
+
+        // ----------------------------------------------------------------------
+        // User Feedback Logic: Rejection, Approval Details, Admin Notes
+        // ----------------------------------------------------------------------
+
+        // 1. Rejected Status
+        if (request.status == "REJECTED" && request.rejectionReason.isNotEmpty()) {
+            bindRow(binding.rowRejectionReason, "Rejection Reason", request.rejectionReason)
+            binding.rowRejectionReason.root.visibility = View.VISIBLE
+            binding.sepRejection.visibility = View.VISIBLE
+            binding.rowRejectionReason.tvValue.setTextColor(ContextCompat.getColor(this, R.color.red))
+        } else {
+            binding.rowRejectionReason.root.visibility = View.GONE
+            binding.sepRejection.visibility = View.GONE
+        }
+
+        // 2. Approved / Completed (Show Payment Details if available)
+        if ((request.status == "APPROVED" || request.status == "COMPLETED") && request.utrNumber.isNotEmpty()) {
+            bindRow(binding.rowUtr, "UTR Number", request.utrNumber)
+            binding.rowUtr.root.visibility = View.VISIBLE
+            binding.sepUtr.visibility = View.VISIBLE
+
+            bindRow(binding.rowPaymentMode, "Payment Mode", request.paymentMode)
+            binding.rowPaymentMode.root.visibility = View.VISIBLE
+            binding.sepPayment.visibility = View.VISIBLE
+        } else {
+            binding.rowUtr.root.visibility = View.GONE
+            binding.sepUtr.visibility = View.GONE
+            binding.rowPaymentMode.root.visibility = View.GONE
+            binding.sepPayment.visibility = View.GONE
+        }
+
+        // 3. Admin Notes (Show if available)
+        if (request.adminNotes.isNotEmpty()) {
+            bindRow(binding.rowAdminNotes, "Admin Notes", request.adminNotes)
+            binding.rowAdminNotes.root.visibility = View.VISIBLE
+            binding.sepAdminNotes.visibility = View.VISIBLE
+        } else {
+             binding.rowAdminNotes.root.visibility = View.GONE
+             binding.sepAdminNotes.visibility = View.GONE
+        }
     }
 
     private fun bindRow(rowBinding: RowTransactionDetailBinding, label: String, value: String) {

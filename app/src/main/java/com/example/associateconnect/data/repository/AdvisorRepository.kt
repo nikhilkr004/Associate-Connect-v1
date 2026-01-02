@@ -183,7 +183,7 @@ class AdvisorRepository {
             )
 
             val earningsInfo = safeGetEarningsInfo(document, "earningsInfo")
-            val bankDetails = safeGetBankDetails(document, "bankDetails")
+            val bankAccounts = safeGetBankAccounts(document)
 
             com.example.associateconnect.data.model.AdvisorDataClass(
                 basicInfo = basicInfo,
@@ -197,7 +197,7 @@ class AdvisorRepository {
                 resources = resources,
                 timeInfo = timeInfo,
                 earningsInfo = earningsInfo,
-                bankDetails = bankDetails
+                bankAccounts = bankAccounts
             )
         } catch (e: Exception) {
             e.printStackTrace()
@@ -361,24 +361,42 @@ class AdvisorRepository {
         } catch (e: Exception) { com.example.associateconnect.data.model.EarningsInfo() }
     }
 
-    private fun safeGetBankDetails(document: com.google.firebase.firestore.DocumentSnapshot, field: String): com.example.associateconnect.data.model.BankDetails {
+    private fun safeGetBankAccounts(document: com.google.firebase.firestore.DocumentSnapshot): List<com.example.associateconnect.data.model.BankDetails> {
         return try {
-            val map = document.get(field) as? Map<String, Any>
+            // Priority 1: Check for "bankAccounts" list
+            val rawList = document.get("bankAccounts")
+            if (rawList is List<*>) {
+                val list = rawList.mapNotNull { item ->
+                    val map = item as? Map<String, Any>
+                    map?.let { mapToBankDetails(it) }
+                }
+                if (list.isNotEmpty()) return list
+            }
+            
+            // Priority 2: Fallback to old "bankDetails" map
+            val map = document.get("bankDetails") as? Map<String, Any>
             if (map != null) {
-                com.example.associateconnect.data.model.BankDetails(
-                    accountHolderName = map["accountHolderName"] as? String ?: "",
-                    accountNumber = map["accountNumber"] as? String ?: "",
-                    ifscCode = map["ifscCode"] as? String ?: "",
-                    bankName = map["bankName"] as? String ?: "",
-                    branchName = map["branchName"] as? String ?: "",
-                    accountType = map["accountType"] as? String ?: "Savings",
-                    panNumber = map["panNumber"] as? String ?: "",
-                    upiId = map["upiId"] as? String ?: "",
-                    linkedMobile = map["linkedMobile"] as? String ?: "",
-                    isVerified = map["verified"] as? Boolean ?: false
-                    // timestamps handled by defaults if missing
-                )
-            } else com.example.associateconnect.data.model.BankDetails()
-        } catch (e: Exception) { com.example.associateconnect.data.model.BankDetails() }
+                val bank = mapToBankDetails(map)
+                if (bank.accountNumber.isNotEmpty()) return listOf(bank)
+            }
+            
+            emptyList()
+        } catch (e: Exception) { emptyList() }
+    }
+
+    private fun mapToBankDetails(map: Map<String, Any>): com.example.associateconnect.data.model.BankDetails {
+        return com.example.associateconnect.data.model.BankDetails(
+            accountHolderName = map["accountHolderName"] as? String ?: "",
+            accountNumber = map["accountNumber"] as? String ?: "",
+            ifscCode = map["ifscCode"] as? String ?: "",
+            bankName = map["bankName"] as? String ?: "",
+            branchName = map["branchName"] as? String ?: "",
+            accountType = map["accountType"] as? String ?: "Savings",
+            panNumber = map["panNumber"] as? String ?: "",
+            upiId = map["upiId"] as? String ?: "",
+            linkedMobile = map["linkedMobile"] as? String ?: "",
+            isVerified = map["verified"] as? Boolean ?: false
+            // timestamp defaults
+        )
     }
 }

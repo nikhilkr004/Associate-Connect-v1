@@ -62,6 +62,8 @@ class ChatActivity : AppCompatActivity(), ZegoCallManager.ZegoEventListener {
     private var studentId: String = ""
     private var userName: String = "User"
     private var userProfileImage: String? = null
+    private var isAdvisor = false // Role Detection Flag
+    private var remoteUserId: String = ""
     private var callType: String = "VIDEO" // "AUDIO" or "VIDEO"
     private var bookingCategory: String = "Instant"
     private var advisorProfileImage: String? = null // To cache in chat doc
@@ -131,7 +133,8 @@ class ChatActivity : AppCompatActivity(), ZegoCallManager.ZegoEventListener {
         callType = intent.getStringExtra("CALL_TYPE") ?: "VIDEO"
         sessionDurationSeconds = intent.getLongExtra("SESSION_DURATION", 1800)
         fixedSessionAmount = intent.getDoubleExtra("SESSION_AMOUNT", 0.0)
-        bookingId = intent.getStringExtra("BOOKING_ID") ?: currentCallId
+        // Robust ID check
+        bookingId = intent.getStringExtra("BOOKING_ID") ?: intent.getStringExtra("BOOKING_REQUEST_ID") ?: currentCallId
         
         // Determine Collection Name
         collectionName = when (callType.lowercase()) {
@@ -163,7 +166,9 @@ class ChatActivity : AppCompatActivity(), ZegoCallManager.ZegoEventListener {
             }
         }
         
-        fetchUserDetails()
+        // Role Detection & User Details Fetch
+        checkUserRoleAndFetchDetails()
+
 
         if (currentCallId.isEmpty()) {
             Toast.makeText(this, "Error: Missing Call ID", Toast.LENGTH_SHORT).show()
@@ -216,52 +221,60 @@ class ChatActivity : AppCompatActivity(), ZegoCallManager.ZegoEventListener {
         }
     }
 
-    private fun fetchUserDetails() {
+    private fun checkUserRoleAndFetchDetails() {
+        val uid = auth.currentUser?.uid ?: return
+        
+        // Check if current user is an Advisor
+        db.collection("advisors").document(uid).get().addOnSuccessListener { doc ->
+            isAdvisor = doc.exists()
+            Log.d("ChatActivity", "Role Identity: isAdvisor=$isAdvisor")
+            
+            // Now fetch call details
+            fetchCallDetails()
+        }.addOnFailureListener {
+            // Default to Student if check fails (Safety)
+            isAdvisor = false
+            fetchCallDetails()
+        }
+    }
+
+    private fun fetchCallDetails() {
          db.collection(collectionName).document(currentCallId).get().addOnSuccessListener { doc ->
              if (doc.exists()) {
-                 val recId = doc.getString("receiverId")
-                 if (!recId.isNullOrEmpty()) studentId = recId
-                 
-                 // If History Mode, try to get amount from doc if intent didn't have it
-                 if (isHistoryMode) {
-                     val amount = doc.getDouble("totalAmount") ?: 0.0
-                     if (amount > 0) {
-                         binding.tvTimer.visibility = View.VISIBLE
-                         binding.tvTimer.text = "Earnings: ₹${String.format("%.2f", amount)}"
+                 // Resolve ID based on Role
+                 if (isAdvisor) {
+                     remoteUserId = doc.getString("userId") ?: studentId
+                     // Ensure UI shows Earnings
+                     if (isHistoryMode) {
+                        val amount = doc.getDouble("totalAmount") ?: 0.0
+                        binding.tvTimer.text = "Earnings: ₹${String.format("%.2f", amount)}"
                      }
+                 } else {
+                     remoteUserId = doc.getString("advisorId") ?: advisorId
+                     // Ensure UI shows Spending (or hidden)
                  }
 
-                 if (studentId.isNotEmpty()) {
-                      db.collection("users").document(studentId).get().addOnSuccessListener { userDoc ->
+                 if (remoteUserId.isNotEmpty()) {
+                      val collection = if (isAdvisor) "users" else "advisors"
+                      db.collection(collection).document(remoteUserId).get().addOnSuccessListener { userDoc ->
                           if (userDoc.exists()) {
-                               userName = userDoc.getString("name") ?: "User"
-                               userProfileImage = userDoc.getString("profileImage") ?: ""
+                               userName = if (isAdvisor) userDoc.getString("name") ?: "User" else userDoc.getString("basicInfo.name") ?: "Advisor"
+                               userProfileImage = if (isAdvisor) userDoc.getString("profileImage") else userDoc.getString("basicInfo.profileImage")
                                
                                binding.tvUserName.text = userName
                                
-                               // Load profile image with Glide
-                               if (userProfileImage!!.isNotEmpty()) {
+                               if (!userProfileImage.isNullOrEmpty()) {
                                    Glide.with(this)
                                        .load(userProfileImage)
                                        .placeholder(R.drawable.user)
-                                       .error(R.drawable.user)
                                        .into(binding.ivUserProfile)
-                               } else {
-                                   binding.ivUserProfile.setImageResource(R.drawable.user)
                                }
                                
-                               // Update adapter with user profile image
                                updateAdapterProfileImages()
                           }
-                      }.addOnFailureListener { e ->
-                          Log.e("ChatActivity", "Failed to fetch user details: ${e.message}")
-                          binding.tvUserName.text = "User"
-                          binding.ivUserProfile.setImageResource(R.drawable.user)
                       }
                  }
              }
-         }.addOnFailureListener { e ->
-             Log.e("ChatActivity", "Failed to fetch call document: ${e.message}")
          }
     }
     
@@ -392,12 +405,20 @@ class ChatActivity : AppCompatActivity(), ZegoCallManager.ZegoEventListener {
             "callStartTime" to Timestamp.now(),
             "startTime" to Timestamp.now(),
             "lastHeartbeat" to Timestamp.now(),
-            "advisorJoined" to true,
             "bookingId" to bookingId,
-            "ratePerMinute" to ratePerMinute,
-            "userId" to studentId,
-            "advisorId" to advisorId
+            "ratePerMinute" to ratePerMinute
         )
+
+        // Identity Fix based on Role
+        if (isAdvisor) {
+            updates["advisorId"] = auth.currentUser?.uid ?: ""
+            updates["advisorJoined"] = true
+            // Do NOT overwrite userId (Student) - keep existing or from intent
+        } else {
+            updates["userId"] = auth.currentUser?.uid ?: ""
+            // Do NOT overwrite advisorId
+        }
+
         db.collection(collectionName).document(currentCallId).update(updates)
         
         // Start heartbeat timer
@@ -634,23 +655,29 @@ class ChatActivity : AppCompatActivity(), ZegoCallManager.ZegoEventListener {
             "endTime" to endTime,
             "duration" to duration,
             "endReason" to "advisor_ended",
-            "completedBy" to "advisor_app"
+            "completedBy" to "advisor_app",
+            // Critical Fields for Payment Trigger
+            "bookingId" to bookingId,
+            "advisorId" to advisorId,
+            "userId" to studentId
          )
          
          db.collection(collectionName).document(currentCallId)
              .update(updates)
              .addOnSuccessListener {
                  Log.d("ChatActivity", "Call ended. Cloud Function will process payment.")
-                 Toast.makeText(this, "Processing payment...", Toast.LENGTH_SHORT).show()
              }
              .addOnFailureListener { e ->
                  Log.e("ChatActivity", "Failed to end call: ${e.message}")
              }
-         
-         if (::zegoManager.isInitialized) {
-             zegoManager.leaveRoom(channelName)
-         }
-         
-         finish()
+
+        // Removed client-side completeBookingWithTransaction to rely on Cloud Function (index.js)
+        Toast.makeText(this, "Session Ended. Processing...", Toast.LENGTH_SHORT).show()
+        
+        if (::zegoManager.isInitialized) {
+            zegoManager.leaveRoom(channelName)
+        }
+        
+        finish()
     }
 }

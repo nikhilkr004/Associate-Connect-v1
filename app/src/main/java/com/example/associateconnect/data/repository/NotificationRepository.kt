@@ -46,7 +46,9 @@ class NotificationRepository {
                         id = doc.id,
                         title = doc.getString("title") ?: "",
                         message = doc.getString("message") ?: doc.getString("body") ?: "",
-                        timestamp = doc.getLong("timestamp") ?: System.currentTimeMillis(),
+                        timestamp = doc.getLong("timestamp") 
+                            ?: doc.getTimestamp("timestamp")?.toDate()?.time 
+                            ?: System.currentTimeMillis(),
                         isRead = doc.getBoolean("isRead") ?: false,
                         type = doc.getString("type") ?: "general",
                         profileImage = doc.getString("profileImage") ?: ""

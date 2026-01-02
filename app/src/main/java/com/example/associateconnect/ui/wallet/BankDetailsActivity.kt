@@ -13,6 +13,7 @@ import com.example.associateconnect.databinding.ActivityBankDetailsBinding
 import com.example.associateconnect.data.repository.AdvisorRepository
 import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
+import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.launch
 
 class BankDetailsActivity : AppCompatActivity() {
@@ -60,8 +61,25 @@ class BankDetailsActivity : AppCompatActivity() {
         lifecycleScope.launch {
             try {
                 repository.getAdvisor(userId).collect { resource ->
-                    resource.data?.bankDetails?.let { bank ->
-                        if (bank.accountHolderName.isNotEmpty()) {
+                    // Load the first account if any exist (Simplification for now) or intended to add new?
+                    // "Advisor can have multiple account" -> Likely wants to Add.
+                    // But if we load one, we are editing.
+                    // Let's assume this activity is for ADDING if not passed an ID.
+                    // But since the UI is simple, let's just NOT load if we want to add multiple?
+                    // Or cycle them?
+                    // User request: "changes to array and load all... in withdrawal dialog".
+                    // The request didn't specify building a "Manage Accounts" screen.
+                    // So for now, I will keep loading the FIRST one if exists, to allow editing the primary. 
+                    // AND if they change the account number, it adds a new one? No, that's confusing.
+                    // Better: Just don't load anything if you want to support adding? 
+                    // No, existing users need to see their info.
+                    // I will load the LAST added (most recent) or just the first.
+                    // Let's load the first one for backward compatibility.
+                    
+                    val accounts = resource.data?.bankAccounts ?: emptyList()
+                    if (accounts.isNotEmpty()) {
+                        val bank = accounts[0] // Load primary
+                         if (bank.accountHolderName.isNotEmpty()) {
                             binding.etAccountHolderName.setText(bank.accountHolderName)
                             binding.etAccountNumber.setText(bank.accountNumber)
                             binding.etConfirmAccountNumber.setText(bank.accountNumber)
@@ -85,7 +103,7 @@ class BankDetailsActivity : AppCompatActivity() {
             }
         }
     }
-
+    
     private fun validateInput(): Boolean {
         val accountName = binding.etAccountHolderName.text.toString().trim()
         val accountNumber = binding.etAccountNumber.text.toString().trim()
@@ -153,7 +171,7 @@ class BankDetailsActivity : AppCompatActivity() {
                     else -> "Savings"
                 }
 
-                val bankDetails = BankDetails(
+                val newBankDetails = BankDetails(
                     accountHolderName = binding.etAccountHolderName.text.toString().trim(),
                     accountNumber = binding.etAccountNumber.text.toString().trim(),
                     ifscCode = binding.etIfscCode.text.toString().trim().uppercase(),
@@ -169,9 +187,23 @@ class BankDetailsActivity : AppCompatActivity() {
                 )
 
                 // Get current advisor data and update
-                repository.getAdvisor(userId).collect { resource ->
+                repository.getAdvisor(userId).take(1).collect { resource ->
                     resource.data?.let { advisor ->
-                        val updatedAdvisor = advisor.copy(bankDetails = bankDetails)
+                        // Add to list or Update existing
+                        val currentList = advisor.bankAccounts.toMutableList()
+                        
+                        // Check if account with same number exists
+                        val index = currentList.indexOfFirst { it.accountNumber == newBankDetails.accountNumber }
+                        
+                        if (index != -1) {
+                            // Update existing
+                            currentList[index] = newBankDetails
+                        } else {
+                            // Add new
+                            currentList.add(newBankDetails)
+                        }
+                        
+                        val updatedAdvisor = advisor.copy(bankAccounts = currentList)
                         repository.updateAdvisor(userId, updatedAdvisor)
                         
                         DialogUtils.hideLoadingDialog()
@@ -186,6 +218,7 @@ class BankDetailsActivity : AppCompatActivity() {
                     }
                 }
             } catch (e: Exception) {
+
                 DialogUtils.hideLoadingDialog()
                 DialogUtils.showStatusDialog(
                     this@BankDetailsActivity,

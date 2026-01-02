@@ -98,10 +98,10 @@ data class WithdrawalRequest(
         }
         
         /**
-         * Calculate GST on platform fee (18% of platform fee)
+         * Calculate GST (18% of amount)
          */
-        fun calculateGST(platformFee: Double): Double {
-            return platformFee * GST_PERCENTAGE
+        fun calculateGST(amount: Double): Double {
+            return amount * GST_PERCENTAGE
         }
         
         /**
@@ -144,7 +144,7 @@ data class WithdrawalRequest(
          */
         fun createBreakdown(requestedAmount: Double): Map<String, Double> {
             val platformFee = calculatePlatformFee(requestedAmount)
-            val gst = calculateGST(platformFee)
+            val gst = calculateGST(requestedAmount)
             val tds = calculateTDS(requestedAmount)
             val totalDeductions = calculateTotalDeductions(platformFee, gst, tds)
             val netAmount = calculateNetAmount(requestedAmount, platformFee, gst, tds)
