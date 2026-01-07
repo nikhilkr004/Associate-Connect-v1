@@ -405,21 +405,21 @@ class ChatActivity : AppCompatActivity(), ZegoCallManager.ZegoEventListener {
             "callStartTime" to Timestamp.now(),
             "startTime" to Timestamp.now(),
             "lastHeartbeat" to Timestamp.now(),
-            "bookingId" to bookingId,
-            "ratePerMinute" to ratePerMinute
+            "bookingId" to bookingId, // 🔥 CRITICAL
+            "ratePerMinute" to ratePerMinute,
+            "advisorId" to (auth.currentUser?.uid ?: ""), // 🔥 CRITICAL
+            "userId" to studentId, // 🔥 CRITICAL - User ID must be present from start
+            "advisorJoined" to true
         )
 
-        // Identity Fix based on Role
-        if (isAdvisor) {
-            updates["advisorId"] = auth.currentUser?.uid ?: ""
-            updates["advisorJoined"] = true
-            // Do NOT overwrite userId (Student) - keep existing or from intent
-        } else {
-            updates["userId"] = auth.currentUser?.uid ?: ""
-            // Do NOT overwrite advisorId
-        }
-
-        db.collection(collectionName).document(currentCallId).update(updates)
+        db.collection(collectionName).document(currentCallId)
+            .set(updates, com.google.firebase.firestore.SetOptions.merge()) // 🔥 CRITICAL: Use .set() not .update()
+            .addOnSuccessListener {
+                Log.d("ChatActivity", "Chat document created/updated with bookingId")
+            }
+            .addOnFailureListener { e ->
+                Log.e("ChatActivity", "Failed to create chat document: ${e.message}")
+            }
         
         // Start heartbeat timer
         startHeartbeat()

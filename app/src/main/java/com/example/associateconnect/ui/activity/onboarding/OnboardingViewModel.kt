@@ -134,6 +134,26 @@ class OnboardingViewModel(
         }
     }
 
+    fun updateResources(info: Resources) {
+        val current = _advisorData.value?.data ?: createDefaultData()
+        _advisorData.value = Resource.Success(current.copy(resources = info))
+    }
+
+    fun uploadAwardImage(uri: android.net.Uri, callback: (String?) -> Unit) {
+        val userId = auth.currentUser?.uid ?: return
+        viewModelScope.launch {
+            _uploadStatus.value = Resource.Loading()
+            val result = storageRepository.uploadAwardImage(userId, uri)
+            if (result is Resource.Success && result.data != null) {
+                _uploadStatus.value = Resource.Success("Award image uploaded")
+                callback(result.data)
+            } else {
+                _uploadStatus.value = Resource.Error(result.toString() ?: "Upload failed")
+                callback(null)
+            }
+        }
+    }
+
     fun saveData() {
         val data = _advisorData.value?.data ?: return
         val userId = auth.currentUser?.uid ?: return

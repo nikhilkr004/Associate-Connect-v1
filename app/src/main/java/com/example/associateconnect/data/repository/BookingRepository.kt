@@ -141,9 +141,14 @@ class BookingRepository {
                 updates["roomId"] = roomId
             }
             
-            db.collection(collection).document(bookingId).update(updates).await()
+            // 🔥 CRITICAL FIX: Use .set() with merge to create document if missing
+            db.collection(collection).document(bookingId)
+                .set(updates, com.google.firebase.firestore.SetOptions.merge())
+                .await()
+            android.util.Log.d("BookingRepo", "Booking marked in progress: $bookingId")
             true
         } catch (e: Exception) {
+            android.util.Log.e("BookingRepo", "Failed to mark booking in progress: ${e.message}")
             false
         }
     }

@@ -155,4 +155,24 @@ class StorageRepository(private val context: Context) {
             com.example.associateconnect.utils.Resource.Error(e.message ?: "Upload failed")
         }
     }
+
+    suspend fun uploadAwardImage(userId: String, uri: Uri): com.example.associateconnect.utils.Resource<String> {
+        return try {
+            Log.d("StorageRepository", "🔄 Compressing award image...")
+            val compressedData = compressImage(uri)
+            if (compressedData == null) {
+                return com.example.associateconnect.utils.Resource.Error("Image compression failed")
+            }
+            
+            val fileName = "award_${UUID.randomUUID()}.jpg"
+            val ref = storageRef.child("advisors/$userId/awards/$fileName")
+            
+            ref.putBytes(compressedData).await()
+            val downloadUrl = ref.downloadUrl.await()
+            
+            com.example.associateconnect.utils.Resource.Success(downloadUrl.toString())
+        } catch (e: Exception) {
+             com.example.associateconnect.utils.Resource.Error(e.message ?: "Upload failed")
+        }
+    }
 }

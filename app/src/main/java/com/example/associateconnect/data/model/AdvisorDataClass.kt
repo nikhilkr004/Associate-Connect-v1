@@ -36,6 +36,15 @@ data class BasicInfo(
 
 // 🔹 2. Professional Info
 @Parcelize
+data class Award(
+    val id: String = java.util.UUID.randomUUID().toString(),
+    val title: String = "",
+    val issuer: String = "",
+    val date: String = "", // formatted string or timestamp
+    val url: String = ""
+) : Parcelable
+
+@Parcelize
 data class ProfessionalInfo(
     val designation: String = "",
     val department: String = "",
@@ -48,7 +57,9 @@ data class ProfessionalInfo(
     val certifications: List<String> = emptyList(),
     val languages: List<String> = emptyList(),
     // 🔥 NEW: Map of Specialization Name -> Certificate URL
-    val specializationUrls: Map<String, String> = emptyMap()
+    val specializationUrls: Map<String, String> = emptyMap(),
+    // 🔥 NEW: Awards
+    val awards: List<Award> = emptyList()
 ) : Parcelable
 
 // 🔹 3. Education
@@ -127,6 +138,8 @@ data class PerformanceInfo(
 @Parcelize
 data class Resources(
     val linkedinProfile: String = "",
+    val twitterProfile: String = "",
+    val instagramProfile: String = "",
     val website: String = "",
     val documentUrls: Map<String, String> = emptyMap()
 ) : Parcelable
@@ -151,7 +164,7 @@ data class EarningsInfo(
     val totalWithdrawn: Double = 0.0
 ) : Parcelable
 
-// � 12. Bank Account Details
+//  12. Bank Account Details
 @Parcelize
 data class BankDetails(
     val accountHolderName: String = "",
@@ -169,7 +182,7 @@ data class BankDetails(
 ) : Parcelable
 
 
-// �🚀 Final Advisor Data Class (MINIMUM NODES)
+// 🚀 Final Advisor Data Class (MINIMUM NODES)
 @Parcelize
 data class AdvisorDataClass(
     val basicInfo: BasicInfo = BasicInfo(),

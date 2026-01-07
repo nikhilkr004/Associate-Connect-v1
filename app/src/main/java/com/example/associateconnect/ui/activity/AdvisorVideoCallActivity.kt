@@ -369,28 +369,22 @@ class AdvisorVideoCallActivity : AppCompatActivity(), ZegoCallManager.ZegoEventL
     private fun updateCallStatusInFirestore() {
         val updates = hashMapOf<String, Any>(
             "status" to "ongoing",
-            "status" to "ongoing",
             "callStartTime" to Timestamp.now(),
-            "ratePerMinute" to currentRate // Write Rate Snapshot
+            "ratePerMinute" to currentRate, // Write Rate Snapshot
+            "bookingId" to (intent.getStringExtra("BOOKING_REQUEST_ID") ?: intent.getStringExtra("BOOKING_ID") ?: ""), // 🔥 CRITICAL for User App
+            "advisorId" to (auth.currentUser?.uid ?: ""), // 🔥 CRITICAL
+            "userId" to studentId, // 🔥 CRITICAL - User ID must be present from start
+            "advisorJoined" to true,
+            "callType" to "VIDEO"
         )
-        
-        if (isAdvisor) {
-            updates["advisorJoined"] = true
-            updates["advisorId"] = auth.currentUser?.uid ?: ""
-            // Do NOT touch userId
-        } else {
-             // If Student (unlikely in this app, but for shared code safety)
-             updates["userId"] = auth.currentUser?.uid ?: ""
-             // Do NOT touch advisorId
-        }
 
         db.collection("videoCalls").document(currentCallId)
-            .update(updates)
+            .set(updates, com.google.firebase.firestore.SetOptions.merge()) // 🔥 CRITICAL: Use .set() not .update()
             .addOnSuccessListener {
-                Log.d("AdvisorCall", "Call status updated to ongoing")
+                Log.d("AdvisorCall", "Call document created/updated with bookingId")
             }
             .addOnFailureListener { e ->
-                Log.e("AdvisorCall", "Failed to update call status: ${e.message}")
+                Log.e("AdvisorCall", "Failed to create call document: ${e.message}")
             }
     }
 

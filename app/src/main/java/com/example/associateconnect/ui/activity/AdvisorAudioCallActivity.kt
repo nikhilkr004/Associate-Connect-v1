@@ -281,21 +281,22 @@ class AdvisorAudioCallActivity : AppCompatActivity(), ZegoCallManager.ZegoEventL
         val updates = hashMapOf<String, Any>(
             "status" to "ongoing",
             "callStartTime" to Timestamp.now(),
-            "status" to "ongoing",
-            "callStartTime" to Timestamp.now(),
             "callType" to "AUDIO",
-            "ratePerMinute" to currentRate // Write Rate Snapshot
+            "ratePerMinute" to currentRate, // Write Rate Snapshot
+            "bookingId" to (intent.getStringExtra("BOOKING_REQUEST_ID") ?: intent.getStringExtra("BOOKING_ID") ?: ""), // 🔥 CRITICAL for User App
+            "advisorId" to (auth.currentUser?.uid ?: ""), // 🔥 CRITICAL
+            "userId" to studentId, // 🔥 CRITICAL - User ID must be present from start
+            "advisorJoined" to true
         )
         
-        if (isAdvisor) {
-            updates["advisorJoined"] = true
-            updates["advisorId"] = auth.currentUser?.uid ?: ""
-            // Do NOT touch userId
-        } else {
-             updates["userId"] = auth.currentUser?.uid ?: ""
-        }
-        
-        db.collection("videoCalls").document(currentCallId).update(updates)
+        db.collection("audioCalls").document(currentCallId)
+            .set(updates, com.google.firebase.firestore.SetOptions.merge()) // 🔥 CRITICAL: Use .set() not .update()
+            .addOnSuccessListener {
+                Log.d("AdvisorAudio", "Call document created/updated with bookingId")
+            }
+            .addOnFailureListener { e ->
+                Log.e("AdvisorAudio", "Failed to create call document: ${e.message}")
+            }
     }
 
     private fun setupCallControls() {

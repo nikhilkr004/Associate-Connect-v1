@@ -29,12 +29,11 @@ class AdvisorOnboardingActivity : AppCompatActivity() {
 
     private lateinit var viewModel: OnboardingViewModel
     private var currentStep = 1
-    private val totalSteps = 5
+    private val totalSteps = 6
 
     companion object {
         private const val TAG = "AdvisorOnboarding"
     }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -119,14 +118,14 @@ class AdvisorOnboardingActivity : AppCompatActivity() {
             }
         }
     }
-
     private fun loadStepFragment(step: Int) {
         val fragment = when (step) {
             1 -> PersonalDetailsFragment()
             2 -> ProfessionalDetailsFragment()
-            3 -> AvailabilityFragment()
-            4 -> AvailabilitySlotsFragment()
-            5 -> PricingFragment()
+            3 -> com.example.associateconnect.OnboardingFragments.SocialAndAwardsFragment()
+            4 -> AvailabilityFragment()
+            5 -> AvailabilitySlotsFragment()
+            6 -> PricingFragment()
             else -> PersonalDetailsFragment()
         }
 
@@ -138,12 +137,10 @@ class AdvisorOnboardingActivity : AppCompatActivity() {
     private fun validateCurrentStep(): Boolean {
         val currentFragment = supportFragmentManager.findFragmentById(R.id.fragment_container)
         
-        // Each fragment should now update the ViewModel with its data when 'saveData' (now maybe 'validateAndSubmit') is called
-        // We need to update fragment contract.
-        // For now, casting:
         return when (currentFragment) {
             is PersonalDetailsFragment -> currentFragment.saveData()
             is ProfessionalDetailsFragment -> currentFragment.saveData()
+            is com.example.associateconnect.OnboardingFragments.SocialAndAwardsFragment -> currentFragment.saveData()
             is AvailabilityFragment -> currentFragment.saveData()
             is AvailabilitySlotsFragment -> currentFragment.saveData()
             is PricingFragment -> currentFragment.saveData()
@@ -158,14 +155,16 @@ class AdvisorOnboardingActivity : AppCompatActivity() {
         updateStepIndicator(binding.step3Indicator, 3)
         updateStepIndicator(binding.step4Indicator, 4)
         updateStepIndicator(binding.step5Indicator, 5)
+        updateStepIndicator(binding.step6Indicator, 6)
 
         // Update Title
         binding.stepTitle.text = when (currentStep) {
             1 -> "Personal Details"
             2 -> "Professional Details"
-            3 -> "Availability Configuration"
-            4 -> "Set Availability Slots"
-            5 -> "Set Advising Fees"
+            3 -> "Social & Awards"
+            4 -> "Availability Configuration"
+            5 -> "Set Availability Slots"
+            6 -> "Set Advising Fees"
             else -> "Onboarding"
         }
 
