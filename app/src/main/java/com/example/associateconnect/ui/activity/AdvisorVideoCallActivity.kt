@@ -243,8 +243,8 @@ class AdvisorVideoCallActivity : AppCompatActivity(), ZegoCallManager.ZegoEventL
         updateConnectionStatus("Initializing video call...")
         Log.d("AdvisorCall", "Initializing Zego with App ID: ${AppConstants.ZEGO_APP_ID}")
         Log.d("AdvisorCall", "Joining room: $channelName")
-
-
+        
+        com.example.associateconnect.DialogUtils.showLoadingDialog(this, "Waiting for user to join...")
 
         try {
             zegoManager = ZegoCallManager(this, this)
@@ -554,14 +554,57 @@ class AdvisorVideoCallActivity : AppCompatActivity(), ZegoCallManager.ZegoEventL
         updateCallEndStatus()
         zegoManager.leaveRoom(channelName)
 
-        Toast.makeText(this, "Call Ended. Processing details...", Toast.LENGTH_SHORT).show()
-
-        // Server-Side Payment Trigger
-        // We only update the status to 'ended'. The Cloud Function 'processCallPayment' 
-        // will detect this change and handle the deduction/credit and booking status update.
         Log.d("AdvisorCall", "Call ended. Waiting for Cloud Function to process payment.")
         
-        finish()
+        // Calculate Earnings Locally for UX
+        var duration = 0L
+        if (callStartTime > 0) duration = (System.currentTimeMillis() - callStartTime) / 1000
+        
+        val estimatedEarnings = if (bookingCategory == "Scheduled") {
+             fixedSessionAmount
+        } else {
+             val minutes = Math.ceil(duration / 60.0).toInt()
+             minutes * currentRate
+        }
+        
+        // Show Earnings Dialog
+        val earningsDialog = com.example.associateconnect.DialogUtils.showEarningsWaitDialog(this, estimatedEarnings)
+        
+        // Listen for Payment
+        listenForPaymentConfirmation(earningsDialog)
+    }
+
+    private fun listenForPaymentConfirmation(loadingDialog: android.app.Dialog) {
+        val callListener = db.collection("videoCalls").document(currentCallId)
+            .addSnapshotListener { snapshot, e ->
+                if (snapshot != null && snapshot.exists()) {
+                    val paymentStatus = snapshot.getString("paymentStatus") ?: ""
+                    if (paymentStatus == "COMPLETED" || paymentStatus == "SUCCESS") {
+                        loadingDialog.dismiss()
+                        showSuccessDialogAndFinish()
+                    }
+                }
+            }
+            
+        Handler(Looper.getMainLooper()).postDelayed({
+            if (loadingDialog.isShowing) {
+                loadingDialog.dismiss()
+                 Toast.makeText(this, "Session Ended. Payment status will be updated in Wallet.", Toast.LENGTH_LONG).show()
+                 finish()
+            }
+        }, 15000) 
+    }
+    
+    private fun showSuccessDialogAndFinish() {
+        if (isDestroyed) return
+        com.example.associateconnect.DialogUtils.showStatusDialog(
+            this,
+            true,
+            "Payment Received",
+            "Session payment has been credited to your wallet."
+        ) {
+            finish()
+        }
     }
 
     private fun fetchBookingDetailsAndStartService() {
@@ -696,6 +739,8 @@ class AdvisorVideoCallActivity : AppCompatActivity(), ZegoCallManager.ZegoEventL
                     binding.tvUserInfo.text = "In call with: $userName"
                     binding.remoteVideoView.visibility = View.VISIBLE
                     
+                    com.example.associateconnect.DialogUtils.hideLoadingDialog()
+
                     startCallTimer()
                     Toast.makeText(this, "User joined! Timer started.", Toast.LENGTH_SHORT).show()
                 }

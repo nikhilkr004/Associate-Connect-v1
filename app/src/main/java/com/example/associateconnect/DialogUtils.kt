@@ -144,4 +144,18 @@ object DialogUtils {
 
         dialog.show()
     }
+
+    fun showEarningsWaitDialog(context: Context, earnings: Double): Dialog {
+        val dialog = Dialog(context)
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        dialog.setContentView(R.layout.progress_bar_dialog) // Reusing progress layout but we might want custom
+        dialog.setCancelable(false)
+        dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+
+        val tvMessage = dialog.findViewById<TextView>(R.id.loadingText)
+        tvMessage?.text = "Session Ended.\nTotal Earnings: ₹${String.format("%.2f", earnings)}\n\nProcessing Payment..."
+
+        dialog.show()
+        return dialog
+    }
 }

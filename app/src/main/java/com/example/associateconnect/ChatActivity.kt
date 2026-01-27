@@ -260,47 +260,7 @@ class ChatActivity : AppCompatActivity(), ZegoCallManager.ZegoEventListener {
                   Log.d("ChatActivity", "Fetching details for Remote User ID: $remoteUserId (Role: ${if(isAdvisor) "Advisor" else "User"})")
 
                   if (remoteUserId.isNotEmpty()) {
-                       val collection = if (isAdvisor) "users" else "advisors"
-                       db.collection(collection).document(remoteUserId).get().addOnSuccessListener { userDoc ->
-                           if (userDoc.exists()) {
-                                // Robust Name Fetching
-                                val fetchedName = userDoc.getString("name") 
-                                    ?: userDoc.getString("basicInfo.name") 
-                                    ?: userDoc.getString("userName") 
-                                    ?: "User"
-                                    
-                                userName = fetchedName
-
-                                // Robust Image Fetching
-                                val fetchedImage = userDoc.getString("profileImage") 
-                                    ?: userDoc.getString("basicInfo.profileImage")
-                                    ?: userDoc.getString("userProfileImage")
-                                    
-                                userProfileImage = fetchedImage
-                                
-                                Log.d("ChatActivity", "Fetched User Details - Name: $userName, Image: $userProfileImage")
-                                
-                                binding.tvUserName.text = userName
-                                
-                                if (!userProfileImage.isNullOrEmpty()) {
-                                    Glide.with(this)
-                                        .load(userProfileImage)
-                                        .placeholder(R.drawable.user)
-                                        .into(binding.ivUserProfile)
-                                }
-                                
-                                updateAdapterProfileImages()
-                                
-                  // Ensure session is tracked for payment even if Zego fails
-                                if (!isHistoryMode) {
-                                   updateCallStatusInFirestore()
-                                }
-                           } else {
-                               Log.e("ChatActivity", "User document does not exist for ID: $remoteUserId")
-                           }
-                       }.addOnFailureListener { e ->
-                           Log.e("ChatActivity", "Failed to fetch user details: ${e.message}")
-                       }
+                       fetchRemoteUserDetails()
                   } else {
                       Log.e("ChatActivity", "Remote User ID is empty! Cannot fetch details.")
                   }
@@ -309,8 +269,68 @@ class ChatActivity : AppCompatActivity(), ZegoCallManager.ZegoEventListener {
                   if (!isHistoryMode) {
                        listenForCallStatus()
                   }
+             } else {
+                 Log.d("ChatActivity", "Document does not exist. Creating new chat document.")
+                 // Document missing! We must create it to avoid infinite loading.
+                 // Use Intent data primarily
+                 remoteUserId = if (isAdvisor) studentId else advisorId
+                 
+                 if (remoteUserId.isNotEmpty()) {
+                     fetchRemoteUserDetails()
+                 }
+                 
+                 // Create Document Immediately
+                 if (!isHistoryMode) {
+                     updateCallStatusInFirestore() // This creates the doc and sets status
+                     listenForCallStatus() // Start listening
+                 }
              }
          }
+    }
+
+    private fun fetchRemoteUserDetails() {
+       val collection = if (isAdvisor) "users" else "advisors"
+       db.collection(collection).document(remoteUserId).get().addOnSuccessListener { userDoc ->
+           if (userDoc.exists()) {
+                 // Robust Name Fetching
+                 val fetchedName = userDoc.getString("name") 
+                     ?: userDoc.getString("basicInfo.name") 
+                     ?: userDoc.getString("userName") 
+                     ?: "User"
+                     
+                 userName = fetchedName
+
+                 // Robust Image Fetching
+                 val fetchedImage = userDoc.getString("profileImage") 
+                     ?: userDoc.getString("basicInfo.profileImage")
+                     ?: userDoc.getString("userProfileImage")
+                     
+                 userProfileImage = fetchedImage
+                 
+                 Log.d("ChatActivity", "Fetched User Details - Name: $userName, Image: $userProfileImage")
+                 
+                 binding.tvUserName.text = userName
+                 
+                 if (!userProfileImage.isNullOrEmpty()) {
+                     Glide.with(this)
+                         .load(userProfileImage)
+                         .placeholder(R.drawable.user)
+                         .into(binding.ivUserProfile)
+                 }
+                 
+                 updateAdapterProfileImages()
+                 
+                 // Ensure session is tracked for payment even if Zego fails
+                 if (!isHistoryMode) {
+                    // We might not need to call this AGAIN if we just created it, but it updates join status safest
+                    updateCallStatusInFirestore()
+                 }
+           } else {
+               Log.e("ChatActivity", "User document does not exist for ID: $remoteUserId")
+           }
+       }.addOnFailureListener { e ->
+           Log.e("ChatActivity", "Failed to fetch user details: ${e.message}")
+       }
     }
 
 
@@ -739,6 +759,18 @@ class ChatActivity : AppCompatActivity(), ZegoCallManager.ZegoEventListener {
          var duration = 0L
          if (callStartTime > 0) duration = (System.currentTimeMillis() - callStartTime) / 1000
          
+         // Calculate Earnings Locally for UX (Server is source of truth)
+         // Check if Scheduled (Fixed) or Instant (Rate * Time)
+         val estimatedEarnings = if (bookingCategory == "Scheduled") {
+             fixedSessionAmount
+         } else {
+             val minutes = Math.ceil(duration / 60.0).toInt()
+             // Use locally stored rate or default
+             val rate = AppConstants.PAYMENT_RATE_PER_MINUTE // We might want to use 'fixedSessionAmount' as rate holder if Instant
+             val rateToUse = if (fixedSessionAmount > 0 && bookingCategory != "Scheduled") fixedSessionAmount else AppConstants.PAYMENT_RATE_PER_MINUTE 
+             minutes * rateToUse
+         }
+
          // Update call status (Cloud Function will process payment)
          val updates = hashMapOf<String, Any>(
             "status" to "ended",
@@ -757,19 +789,59 @@ class ChatActivity : AppCompatActivity(), ZegoCallManager.ZegoEventListener {
              .addOnSuccessListener {
                  Log.d("ChatActivity", "Call ended. Cloud Function will process payment.")
                  Log.d("PAYMENT_DEBUG", "✅ [CHAT] 'ended' status written. BookingID: ${bookingId}. Cloud Function should trigger now.")
+                 
+                 // Show Waiting Dialog
+                 val earningsDialog = com.example.associateconnect.DialogUtils.showEarningsWaitDialog(this, estimatedEarnings)
+                 
+                 // Start Listening for Payment Confirmation
+                 listenForPaymentConfirmation(earningsDialog)
              }
              .addOnFailureListener { e ->
                  Log.e("ChatActivity", "Failed to end call: ${e.message}")
                  Log.e("PAYMENT_DEBUG", "❌ [CHAT] Failed to write 'ended' status. Payment WILL NOT trigger. Error: ${e.message}")
+                 Toast.makeText(this, "Error ending session. Please check connection.", Toast.LENGTH_LONG).show()
+                 // Don't finish if error, let user try again
              }
 
-        // Process Payment - DELEGATED TO CLOUD FUNCTION
-        // We do NOT call completeBookingWithTransaction here anymore to avoid double-charging.
-        // The Cloud Function listens for the 'ended' status and handles the transaction.
-            
         if (::zegoManager.isInitialized) {
             zegoManager.leaveRoom(channelName)
         }
-        finish()
+    }
+
+    private fun listenForPaymentConfirmation(loadingDialog: android.app.Dialog) {
+        // 1. Listen to Call Document for 'paymentStatus' (Preferred if Cloud Function updates it)
+        val callListener = db.collection(collectionName).document(currentCallId)
+            .addSnapshotListener { snapshot, e ->
+                if (snapshot != null && snapshot.exists()) {
+                    val paymentStatus = snapshot.getString("paymentStatus") ?: ""
+                    if (paymentStatus == "COMPLETED" || paymentStatus == "SUCCESS") {
+                        loadingDialog.dismiss()
+                        showSuccessDialogAndFinish()
+                    }
+                }
+            }
+            
+        // 2. Fallback: Listen to Transactions (Only if above fails or is slow, but usually redundant)
+        // For simplicity, we'll rely on Call Document update first. 
+        // Force close after 15 seconds if no response (Timeout safety)
+        Handler(Looper.getMainLooper()).postDelayed({
+            if (loadingDialog.isShowing) {
+                loadingDialog.dismiss()
+                 Toast.makeText(this, "Session Ended. Payment status will be updated in Wallet.", Toast.LENGTH_LONG).show()
+                 finish()
+            }
+        }, 15000) 
+    }
+    
+    private fun showSuccessDialogAndFinish() {
+        if (isDestroyed) return
+        com.example.associateconnect.DialogUtils.showStatusDialog(
+            this,
+            true,
+            "Payment Received",
+            "Session payment has been credited to your wallet."
+        ) {
+            finish()
+        }
     }
 }
