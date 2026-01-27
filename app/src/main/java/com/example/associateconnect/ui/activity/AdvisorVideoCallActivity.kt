@@ -370,6 +370,7 @@ class AdvisorVideoCallActivity : AppCompatActivity(), ZegoCallManager.ZegoEventL
         val updates = hashMapOf<String, Any>(
             "status" to "ongoing",
             "callStartTime" to Timestamp.now(),
+            "startTime" to Timestamp.now(), // Required for index.js payment calc
             "ratePerMinute" to currentRate, // Write Rate Snapshot
             "bookingId" to (intent.getStringExtra("BOOKING_REQUEST_ID") ?: intent.getStringExtra("BOOKING_ID") ?: ""), // 🔥 CRITICAL for User App
             "advisorId" to (auth.currentUser?.uid ?: ""), // 🔥 CRITICAL
@@ -495,7 +496,7 @@ class AdvisorVideoCallActivity : AppCompatActivity(), ZegoCallManager.ZegoEventL
                     runOnUiThread {
                         val minutes = remainingSeconds / 60
                         val seconds = remainingSeconds % 60
-                        binding.tvTimer.text = String.format("Time Remaining: %02d:%02d", minutes, seconds)
+                        binding.tvTimer.text = String.format("%02d:%02d", minutes, seconds)
                         
                         if (remainingSeconds <= 0) {
                             callTimer?.cancel()
@@ -555,9 +556,12 @@ class AdvisorVideoCallActivity : AppCompatActivity(), ZegoCallManager.ZegoEventL
 
         Toast.makeText(this, "Call Ended. Processing details...", Toast.LENGTH_SHORT).show()
 
-        Handler(Looper.getMainLooper()).postDelayed({
-            finish()
-        }, 2000)
+        // Server-Side Payment Trigger
+        // We only update the status to 'ended'. The Cloud Function 'processCallPayment' 
+        // will detect this change and handle the deduction/credit and booking status update.
+        Log.d("AdvisorCall", "Call ended. Waiting for Cloud Function to process payment.")
+        
+        finish()
     }
 
     private fun fetchBookingDetailsAndStartService() {
@@ -645,10 +649,12 @@ class AdvisorVideoCallActivity : AppCompatActivity(), ZegoCallManager.ZegoEventL
             .update(updates)
             .addOnSuccessListener {
                 Log.d("AdvisorCall", "Call end status updated successfully")
+                Log.d("PAYMENT_DEBUG", "✅ [VIDEO] 'ended' status written. BookingID: ${updates["bookingId"]}. Cloud Function should trigger now.")
                 Toast.makeText(this, "Call Ended. Payment will be processed.", Toast.LENGTH_SHORT).show()
             }
             .addOnFailureListener { e ->
                 Log.e("AdvisorCall", "Failed to update call end status: ${e.message}")
+                Log.e("PAYMENT_DEBUG", "❌ [VIDEO] Failed to write 'ended' status. Payment WILL NOT trigger. Error: ${e.message}")
                 // Fallback: Try Set if Update fails (rare but possible if doc missing)
                  db.collection("videoCalls").document(currentCallId).set(updates)
             }

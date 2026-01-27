@@ -298,7 +298,8 @@ class BookingSummaryActivity : AppCompatActivity() {
     }
 
     private fun setupClicks() {
-        binding.btnBack.setOnClickListener { finish() }
+        val toolbarBinding = com.example.associateconnect.databinding.LayoutToolbarBinding.bind(binding.toolbar.root)
+        toolbarBinding.btnBack.setOnClickListener { finish() }
 
         binding.btnAccept.setOnClickListener {
             viewModel.acceptBooking(booking)

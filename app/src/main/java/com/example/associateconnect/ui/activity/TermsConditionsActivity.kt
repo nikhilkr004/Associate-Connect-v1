@@ -23,7 +23,8 @@ class TermsConditionsActivity : AppCompatActivity() {
             insets
         }
 
-        binding.btnBack.setOnClickListener {
+        val toolbarBinding = com.example.associateconnect.databinding.LayoutToolbarBinding.bind(binding.toolbar.root)
+        toolbarBinding.btnBack.setOnClickListener {
             finish()
         }
         

@@ -60,34 +60,56 @@ class HomeFragment : Fragment() {
     }
 
     private fun setupTabs() {
-        // Default to Instant
-        updateTabUI(true)
+        // Default to All or Instant? User asked for All.
+        updateTabUI("All")
+        viewModel.setFilter("All")
+
+        binding.tabAll.setOnClickListener {
+            updateTabUI("All")
+            viewModel.setFilter("All")
+        }
 
         binding.tabInstant.setOnClickListener {
-            updateTabUI(true)
+            updateTabUI("Instant")
             viewModel.setFilter("Instant")
         }
 
         binding.tabScheduled.setOnClickListener {
-            updateTabUI(false)
+            updateTabUI("Scheduled")
             viewModel.setFilter("Scheduled")
         }
     }
 
-    private fun updateTabUI(isInstant: Boolean) {
+    private fun updateTabUI(filter: String) {
         val context = requireContext()
-        if (isInstant) {
-            binding.tabInstant.setBackgroundResource(R.drawable.bg_tab_selected)
-            binding.tabInstant.setTextColor(ContextCompat.getColor(context, R.color.black))
+        val unselectedColor = android.graphics.Color.DKGRAY
+        val selectedColor = ContextCompat.getColor(context, R.color.black)
+        val selectedBg = R.drawable.bg_tab_selected
 
-            binding.tabScheduled.background = null
-            binding.tabScheduled.setTextColor(ContextCompat.getColor(context, R.color.gray))
-        } else {
-            binding.tabScheduled.setBackgroundResource(R.drawable.bg_tab_selected)
-            binding.tabScheduled.setTextColor(ContextCompat.getColor(context, R.color.black))
+        // Reset all
+        binding.tabAll.setBackgroundResource(0)
+        binding.tabAll.setTextColor(unselectedColor)
+        
+        binding.tabInstant.setBackgroundResource(0)
+        binding.tabInstant.setTextColor(unselectedColor)
+        
+        binding.tabScheduled.setBackgroundResource(0)
+        binding.tabScheduled.setTextColor(unselectedColor)
 
-            binding.tabInstant.background = null
-            binding.tabInstant.setTextColor(ContextCompat.getColor(context, R.color.gray))
+        // Set selected
+        when (filter) {
+            "All" -> {
+                binding.tabAll.setBackgroundResource(selectedBg)
+                binding.tabAll.setTextColor(selectedColor)
+            }
+            "Instant" -> {
+                binding.tabInstant.setBackgroundResource(selectedBg)
+                binding.tabInstant.setTextColor(selectedColor)
+            }
+            "Scheduled" -> {
+                binding.tabScheduled.setBackgroundResource(selectedBg)
+                binding.tabScheduled.setTextColor(selectedColor)
+            }
         }
     }
 
@@ -129,6 +151,20 @@ class HomeFragment : Fragment() {
     }
 
     private fun setupObservers() {
+        viewModel.advisorProfile.observe(viewLifecycleOwner) { resource ->
+            if (resource is Resource.Success) {
+                resource.data?.let { data ->
+                    binding.userName.text = data.basicInfo.name
+                    if (data.basicInfo.profileImage.isNotEmpty()) {
+                        com.bumptech.glide.Glide.with(requireContext())
+                            .load(data.basicInfo.profileImage)
+                            .placeholder(R.drawable.user)
+                            .into(binding.profileImage)
+                    }
+                }
+            }
+        }
+
         viewModel.advisorStatus.observe(viewLifecycleOwner) { resource ->
             when (resource) {
                 is Resource.Success -> {
@@ -154,8 +190,16 @@ class HomeFragment : Fragment() {
                     val list = resource.data ?: emptyList()
                     bookingAdapter.updateBookings(list)
                     
-                    binding.emptyBookingState.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
-                    binding.bookingSection.visibility = if (list.isNotEmpty()) View.VISIBLE else View.GONE
+// Always keep the section (tabs) visible
+                    binding.bookingSection.visibility = View.VISIBLE
+                    
+                    if (list.isEmpty()) {
+                        binding.emptyBookingState.visibility = View.VISIBLE
+                        binding.recentBookingsRecyclerView.visibility = View.GONE
+                    } else {
+                        binding.emptyBookingState.visibility = View.GONE
+                        binding.recentBookingsRecyclerView.visibility = View.VISIBLE
+                    }
                 }
                 is Resource.Error -> {
                     Toast.makeText(requireContext(), "Error loading bookings", Toast.LENGTH_SHORT).show()
@@ -171,15 +215,22 @@ class HomeFragment : Fragment() {
         
         viewModel.navigateToCall.observe(viewLifecycleOwner) { callInfo ->
             callInfo?.let { info ->
-                val intent = Intent(requireContext(), com.example.associateconnect.ChatActivity::class.java).apply {
+                val targetClass = when {
+                    info.callType.equals("AUDIO", ignoreCase = true) -> com.example.associateconnect.ui.activity.AdvisorAudioCallActivity::class.java
+                    info.callType.equals("VIDEO", ignoreCase = true) -> com.example.associateconnect.ui.activity.AdvisorVideoCallActivity::class.java
+                    else -> com.example.associateconnect.ChatActivity::class.java
+                }
+
+                val intent = Intent(requireContext(), targetClass).apply {
                     putExtra("CALL_ID", info.id)
                     putExtra("CHANNEL_NAME", info.channelName)
                     putExtra("BOOKING_REQUEST_ID", info.bookingId)
-                    putExtra("userId", info.callerId) // Keeping these for consistency/logging if needed
+                    putExtra("userId", info.callerId)
                     putExtra("receiverId", info.receiverId)
                     putExtra("advisorName", info.advisorName)
                     putExtra("BOOKING_CATEGORY", info.bookingCategory)
                     putExtra("CALL_TYPE", info.callType)
+                    putExtra("urgencyLevel", info.urgencyLevel) // Pass urgency level
                 }
                 startActivity(intent)
                 viewModel.onCallNavigationHandled()

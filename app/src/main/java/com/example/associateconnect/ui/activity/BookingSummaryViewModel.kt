@@ -127,7 +127,8 @@ class BookingSummaryViewModel(
                 advisorName, 
                 booking.bookingId,
                 booking.bookingCategory,
-                booking.bookingType
+                booking.bookingType,
+                if (booking.bookingCategory.equals("Scheduled", ignoreCase = true)) "Scheduled" else "Medium"
             )
         }
     }

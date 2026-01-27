@@ -54,7 +54,8 @@ class WalletActivity : AppCompatActivity() {
     }
 
     private fun setupUI() {
-        binding.btnBack.setOnClickListener { finish() }
+        val toolbarBinding = com.example.associateconnect.databinding.LayoutToolbarBinding.bind(binding.toolbar.root)
+        toolbarBinding.btnBack.setOnClickListener { finish() }
         
         // Initialize adapter
         transactionAdapter = TransactionAdapter(emptyList()) { transaction ->

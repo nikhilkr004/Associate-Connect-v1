@@ -218,11 +218,11 @@ class AdvisorBookingAdapter(
                 tvPurpose.text = booking.purpose
                 tvBookingType.text = "Scheduled ${booking.bookingType} Booking"
                 
-                // Set Purpose Label to something relevant or keep default
-                if (booking.purpose.isNotEmpty()) {
-                    tvPurpose.text = booking.purpose
+                // Set Booking Slot
+                if (booking.bookingSlot.isNotEmpty()) {
+                    tvPurpose.text = booking.bookingSlot
                 } else {
-                    tvPurpose.text = "General Consultation"
+                    tvPurpose.text = "Slot not available"
                 }
 
                 if (booking.studentProfileImage.isNotEmpty()) {

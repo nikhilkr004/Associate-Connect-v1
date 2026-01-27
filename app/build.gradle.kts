@@ -42,7 +42,7 @@ android {
         }
     }
 
-    compileOptions {
+        compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
@@ -50,12 +50,12 @@ android {
     kotlinOptions {
         jvmTarget = "11"
     }
-
     buildFeatures {
         viewBinding = true
         // ✅ ADD THIS LINE TO FIX THE ERROR
         dataBinding = true
     }
+
 
     // ✅ ADD PACKAGING OPTIONS
     packaging {

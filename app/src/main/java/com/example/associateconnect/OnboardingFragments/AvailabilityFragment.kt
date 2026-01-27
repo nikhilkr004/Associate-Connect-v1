@@ -16,7 +16,7 @@ import com.example.associateconnect.R
 import com.example.associateconnect.databinding.FragmentAvailabilityBinding
 import com.example.associateconnect.ui.activity.onboarding.OnboardingViewModel
 
-class AvailabilityFragment : Fragment() {
+class   AvailabilityFragment : Fragment() {
 
     private lateinit var binding: FragmentAvailabilityBinding
     private lateinit var viewModel: OnboardingViewModel

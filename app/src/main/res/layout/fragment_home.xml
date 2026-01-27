@@ -270,7 +270,21 @@
             android:background="@drawable/search_field_bg"
             android:orientation="horizontal"
             android:padding="4dp"
-            android:weightSum="2">
+            android:weightSum="3">
+
+            <TextView
+                android:id="@+id/tabAll"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:background="@android:color/transparent"
+                android:fontFamily="@font/secular_one"
+                android:gravity="center"
+                android:paddingVertical="8dp"
+                android:text="All"
+                android:textColor="@color/gray"
+                android:textSize="14sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tabInstant"
@@ -281,7 +295,7 @@
                 android:fontFamily="@font/secular_one"
                 android:gravity="center"
                 android:paddingVertical="8dp"
-                android:text="Instant Booking"
+                android:text="Instant"
                 android:textColor="@color/black"
                 android:textSize="14sp"
                 android:textStyle="bold" />
@@ -295,7 +309,7 @@
                 android:fontFamily="@font/secular_one"
                 android:gravity="center"
                 android:paddingVertical="8dp"
-                android:text="Schedule Booking"
+                android:text="Schedule"
                 android:textColor="@color/gray"
                 android:textSize="14sp"
                 android:textStyle="bold" />
@@ -379,6 +393,8 @@
                 android:layout_marginTop="8dp" />
 
         </LinearLayout>
+
+
 
     </LinearLayout>
 

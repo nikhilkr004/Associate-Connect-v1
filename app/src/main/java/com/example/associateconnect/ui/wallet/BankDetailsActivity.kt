@@ -32,7 +32,9 @@ class BankDetailsActivity : AppCompatActivity() {
     }
 
     private fun setupListeners() {
-        binding.btnBack.setOnClickListener {
+        // Toolbar binding
+        val toolbarBinding = com.example.associateconnect.databinding.LayoutToolbarBinding.bind(binding.toolbar.root)
+        toolbarBinding.btnBack.setOnClickListener {
             finish()
         }
 

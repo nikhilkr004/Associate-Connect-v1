@@ -35,7 +35,8 @@ class TransactionDetailsActivity : AppCompatActivity() {
         supportActionBar?.hide()
 
         // Setup Toolbar
-        binding.btnBack.setOnClickListener { finish() }
+        val toolbarBinding = com.example.associateconnect.databinding.LayoutToolbarBinding.bind(binding.toolbar.root)
+        toolbarBinding.btnBack.setOnClickListener { finish() }
 
         // Get Data from Intent
         // Assuming TransactionDataClass is Parcelable or passed as individual fields

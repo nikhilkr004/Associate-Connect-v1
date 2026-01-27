@@ -48,6 +48,12 @@ class AdvisorInformationActivity : AppCompatActivity() {
     }
 
     private fun setupListeners() {
+        // Toolbar Back Button
+        val toolbarBinding = com.example.associateconnect.databinding.LayoutToolbarBinding.bind(binding.toolbar.root)
+        toolbarBinding.btnBack.setOnClickListener {
+            onBackPressedDispatcher.onBackPressed()
+        }
+
         // Gender Selection
         binding.genderMale.setOnClickListener { setSelectedGender("Male") }
         binding.genderFemale.setOnClickListener { setSelectedGender("Female") }

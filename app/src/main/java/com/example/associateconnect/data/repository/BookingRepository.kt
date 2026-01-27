@@ -10,6 +10,8 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 
@@ -24,31 +26,40 @@ class BookingRepository {
                 .whereEqualTo("advisorId", advisorId)
                 .addSnapshotListener { snapshot, error ->
                     if (error != null) {
-                        close(error)
+                        try { close(error) } catch (e: Exception) {}
                         return@addSnapshotListener
                     }
                     launch {
-                        val bookings = snapshot?.documents?.mapNotNull { doc ->
-                            doc.toObject(AdvisorBookingDataClass::class.java)?.apply {
-                                bookingId = doc.id
-                                bookingCategory = "Instant"
-                            }
-                        } ?: emptyList()
-
-                        // Enrich
-                        val enriched = bookings.map { booking ->
-                            async {
-                                if (booking.studentId.isNotEmpty()) {
-                                    val user = userRepository.getUser(booking.studentId)
-                                    if (user != null) {
-                                        booking.studentName = user.name
-                                        booking.studentProfileImage = user.profilePhotoUrl.toString()
-                                    }
+                        try {
+                            val bookings = snapshot?.documents?.mapNotNull { doc ->
+                                doc.toObject(AdvisorBookingDataClass::class.java)?.apply {
+                                    bookingId = doc.id
+                                    bookingCategory = "Instant"
                                 }
-                                booking
-                            }
-                        }.awaitAll()
-                        trySend(enriched)
+                            } ?: emptyList()
+                            android.util.Log.d("BookingRepo", "Instant raw bookings found: ${bookings.size}")
+
+                            // Enrich
+                            val enriched = bookings.map { booking ->
+                                async {
+                                    try {
+                                        if (booking.studentId.isNotEmpty()) {
+                                            val user = userRepository.getUser(booking.studentId)
+                                            if (user != null) {
+                                                booking.studentName = user.name
+                                                booking.studentProfileImage = user.profilePhotoUrl.toString()
+                                            }
+                                        }
+                                    } catch (e: Exception) {
+                                        android.util.Log.e("BookingRepo", "Error enriching instant booking ${booking.bookingId}", e)
+                                    }
+                                    booking
+                                }
+                            }.awaitAll()
+                            trySend(enriched)
+                        } catch (e: Exception) {
+                            android.util.Log.e("BookingRepo", "Error processing instant bookings snapshot", e)
+                        }
                     }
                 }
             awaitClose { listener.remove() }
@@ -58,38 +69,59 @@ class BookingRepository {
             val listener = db.collection("scheduled_bookings")
                 .whereEqualTo("advisorId", advisorId)
                 .addSnapshotListener { snapshot, error ->
-                     if (error != null) {
-                        close(error)
+                    if (error != null) {
+                        try { close(error) } catch (e: Exception) {}
                         return@addSnapshotListener
                     }
                     launch {
-                        val bookings = snapshot?.documents?.mapNotNull { doc ->
-                            doc.toObject(AdvisorBookingDataClass::class.java)?.apply {
-                                bookingId = doc.id
-                                bookingCategory = "Scheduled"
-                            }
-                        } ?: emptyList()
-
-                        // Enrich
-                        val enriched = bookings.map { booking ->
-                            async {
-                                if (booking.studentId.isNotEmpty()) {
-                                    val user = userRepository.getUser(booking.studentId)
-                                    if (user != null) {
-                                        booking.studentName = user.name
-                                        booking.studentProfileImage = user.profilePhotoUrl.toString()
-                                    }
+                        try {
+                            val bookings = snapshot?.documents?.mapNotNull { doc ->
+                                doc.toObject(AdvisorBookingDataClass::class.java)?.apply {
+                                    bookingId = doc.id
+                                    bookingCategory = "Scheduled"
                                 }
-                                booking
-                            }
-                        }.awaitAll()
-                        trySend(enriched)
+                            } ?: emptyList()
+                             android.util.Log.d("BookingRepo", "Scheduled raw bookings found: ${bookings.size}")
+
+                            // Enrich
+                            val enriched = bookings.map { booking ->
+                                async {
+                                    try {
+                                        if (booking.studentId.isNotEmpty()) {
+                                            val user = userRepository.getUser(booking.studentId)
+                                            if (user != null) {
+                                                booking.studentName = user.name
+                                                booking.studentProfileImage = user.profilePhotoUrl.toString()
+                                            }
+                                        }
+                                    } catch (e: Exception) {
+                                         android.util.Log.e("BookingRepo", "Error enriching scheduled booking ${booking.bookingId}", e)
+                                    }
+                                    booking
+                                }
+                            }.awaitAll()
+                            trySend(enriched)
+                        } catch (e: Exception) {
+                             android.util.Log.e("BookingRepo", "Error processing scheduled bookings snapshot", e)
+                        }
                     }
                 }
             awaitClose { listener.remove() }
         }
 
-        return kotlinx.coroutines.flow.combine(instantFlow, scheduledFlow) { instant, scheduled ->
+        return kotlinx.coroutines.flow.combine(
+            instantFlow.onStart { android.util.Log.d("BookingRepo", "Starting instant flow") }
+                .catch { e -> 
+                    android.util.Log.e("BookingRepo", "Error in instant flow", e)
+                    emit(emptyList<AdvisorBookingDataClass>()) 
+                },
+            scheduledFlow.onStart { android.util.Log.d("BookingRepo", "Starting scheduled flow") }
+                .catch { e -> 
+                    android.util.Log.e("BookingRepo", "Error in scheduled flow", e)
+                    emit(emptyList<AdvisorBookingDataClass>()) 
+                }
+        ) { instant, scheduled ->
+            android.util.Log.d("BookingRepo", "Combining flows: Instant=${instant.size}, Scheduled=${scheduled.size}")
             (instant + scheduled).sortedByDescending { it.getBookingTimestampAsLong() }
         }
     }
@@ -207,132 +239,81 @@ class BookingRepository {
             db.runTransaction { transaction ->
                 val userRef = db.collection("users").document(userId)
                 val advisorRef = db.collection("advisors").document(advisorId)
-                val bookingCollection = if (isInstant) "instant_bookings" else "scheduled_bookings"
-                var bookingRef = db.collection(bookingCollection).document(bookingId)
                 
-                // 🔥 FORCE CHECK: If it's claimed as "Instant" but exists in "scheduled_bookings", treat as Scheduled (Prepaid)
-                if (isInstant) {
-                     android.util.Log.d("BookingRepository", "Client claims Instant. Checking Scheduled existence for ID: $bookingId")
-                     val scheduledRef = db.collection("scheduled_bookings").document(bookingId)
-                     try {
-                        val scheduledSnapshot = transaction.get(scheduledRef)
-                        if (scheduledSnapshot.exists()) {
-                             android.util.Log.w("BookingRepository", "Force-Correcting to Scheduled (Prepaid) - Found in scheduled_bookings")
-                             bookingRef = scheduledRef
-                        } else {
-                             android.util.Log.d("BookingRepository", "Not found in scheduled_bookings. Proceeding as Instant.")
-                        }
-                     } catch (e: Exception) {
-                         android.util.Log.e("BookingRepository", "Error checking scheduled_bookings: ${e.message}")
-                     }
-                }
-                
+                // Get Documents
                 val userSnapshot = transaction.get(userRef)
                 val advisorSnapshot = transaction.get(advisorRef)
                 
-                // Ensure booking doc is read early for txn consistency rules
-                val bookingSnapshot = transaction.get(bookingRef)
+                // Calculate Amount
+                // Round up to nearest minute or precise? Usually per minute means ceil or floor?
+                // Let's use exact fraction for fairness or standard "per minute" logic. 
+                // Assuming pro-rated by minute:
+                val durationMinutes = callDurationSeconds.toDouble() / 60.0
+                val amount = durationMinutes * ratePerMinute
                 
-                // 🛑 SAFETY: If booking doesn't exist, DO NOT DEDUCT.
-                if (!bookingSnapshot.exists()) {
-                     android.util.Log.e("BookingRepository", "Booking Document NOT FOUND at ${bookingRef.path}. Aborting transaction to prevent double/ghost deduction.")
-                     throw com.google.firebase.firestore.FirebaseFirestoreException("Booking not found", com.google.firebase.firestore.FirebaseFirestoreException.Code.ABORTED)
-                }
+                // Check User Balance
+                // Note: If field is missing, we assume 0.0. 
+                // In a production app, we should check this before call starts, but here we must settle.
+                // If balance < amount, we deduct what we can or go negative? 
+                // Going negative is safer for advisor payment (debt), or we stop.
+                // For now, allow negative to ensure advisor gets paid? 
+                // Or better: Deduct full amount, let wallet go negative.
+                val userBalance = userSnapshot.getDouble("walletBalance") ?: 0.0
+                val newUserBalance = userBalance - amount
                 
-                val currentPath = bookingSnapshot.reference.path
-                val isReallyScheduled = currentPath.contains("scheduled_bookings")
-                val shouldDeductFromUser = !isReallyScheduled
-                android.util.Log.d("BookingRepository", "Transaction Decision -> Path: $currentPath, isReallyScheduled: $isReallyScheduled, shouldDeduct: $shouldDeductFromUser")
+                // Deduct from User
+                transaction.update(userRef, "walletBalance", newUserBalance)
                 
-                // 1. Calculate Costs
-                val totalCost = if (shouldDeductFromUser) {
-                     // INSTANT: Dynamic Cost (Duration * Rate)
-                     (callDurationSeconds / 60.0) * ratePerMinute
-                } else {
-                     // SCHEDULED: Fixed Cost (Prepaid)
-                     // Read 'sessionAmount' or 'price' from the booking document itself to be secure
-                     bookingSnapshot.getDouble("sessionAmount") ?: bookingSnapshot.getDouble("price") ?: ratePerMinute
-                }
-                
-                // Round to 2 decimals
-                val finalCost = java.math.BigDecimal(totalCost).setScale(2, java.math.RoundingMode.HALF_UP).toDouble()
-                val walletRef = db.collection("wallets").document(userId)
-                
-                // Read wallet instead of user doc for balance
-                val walletSnapshot = transaction.get(walletRef)
-                
-                // 2. User Deduction
-                // IF INSTANT: Deduct now. IF SCHEDULED: Already deducted (Prepaid), so skip deduction.
-                if (shouldDeductFromUser) {
-                     android.util.Log.d("BookingRepository", "DEDUCTING FROM USER: $finalCost")
-                    val currentBalance = if (walletSnapshot.exists()) {
-                        walletSnapshot.getDouble("balance") ?: 0.0
-                    } else {
-                        0.0
-                    }
-                    val newBalance = currentBalance - finalCost
-                    
-                    if (walletSnapshot.exists()) {
-                        transaction.update(walletRef, "balance", newBalance)
-                        val totalSpent = walletSnapshot.getDouble("totalSpent") ?: 0.0
-                        val count = walletSnapshot.getLong("transactionCount") ?: 0L
-                        transaction.update(walletRef, "totalSpent", totalSpent + finalCost)
-                        transaction.update(walletRef, "transactionCount", count + 1)
-                    } else {
-                        val newWallet = hashMapOf(
-                            "userId" to userId,
-                            "balance" to newBalance,
-                            "totalSpent" to finalCost,
-                            "transactionCount" to 1,
-                            "lastUpdated" to com.google.firebase.firestore.FieldValue.serverTimestamp()
-                        )
-                        transaction.set(walletRef, newWallet)
-                    }
-                    
-                    // 5a. Transaction History (User) - Only for Instant Deduction
-                    val userTransactionRef = userRef.collection("transactions").document()
-                    val userTx = hashMapOf(
-                        "amount" to finalCost,
-                        "type" to "DEBIT",
-                        "description" to "Call Fee",
-                        "timestamp" to com.google.firebase.firestore.FieldValue.serverTimestamp(),
-                        "relatedBookingId" to bookingId
-                    )
-                    transaction.set(userTransactionRef, userTx)
-                }
-                
-                // 3. Advisor Credit
-                val earningsInfo = advisorSnapshot.get("earningsInfo") as? Map<String, Any> ?: emptyMap()
-                val currentLifetime = (earningsInfo["totalLifetimeEarnings"] as? Number)?.toDouble() ?: 0.0
-                val currentToday = (earningsInfo["todayEarnings"] as? Number)?.toDouble() ?: 0.0
-                val currentPending = (earningsInfo["pendingBalance"] as? Number)?.toDouble() ?: 0.0
-                
-                transaction.update(advisorRef, "earningsInfo.totalLifetimeEarnings", currentLifetime + finalCost)
-                transaction.update(advisorRef, "earningsInfo.todayEarnings", currentToday + finalCost)
-                transaction.update(advisorRef, "earningsInfo.pendingBalance", currentPending + finalCost)
-                
-                // 4. Update Booking (Only if exists)
-                if (bookingSnapshot.exists()) {
-                    transaction.update(bookingRef, mapOf(
-                        "bookingStatus" to "completed",
-                        "paymentStatus" to "paid",
-                        "sessionAmount" to finalCost,
-                        "callDuration" to callDurationSeconds,
-                        "callEndedAt" to com.google.firebase.Timestamp.now()
-                    ))
-                }
-                
-                // 6. Transaction History (Advisor)
-                val advisorTransactionRef = advisorRef.collection("transactions").document()
-                val advisorTx = hashMapOf(
-                    "amount" to finalCost,
-                    "type" to "CREDIT",
-                    "description" to "Session Earning",
-                    "timestamp" to com.google.firebase.firestore.FieldValue.serverTimestamp(),
-                    "relatedBookingId" to bookingId
+                // Add to User Transactions
+                val userTxRef = userRef.collection("transactions").document()
+                val userTx = hashMapOf(
+                    "id" to userTxRef.id,
+                    "amount" to amount,
+                    "type" to "DEBIT",
+                    "category" to "CALL_PAYMENT",
+                    "description" to "Payment for session",
+                    "timestamp" to Timestamp.now(),
+                    "bookingId" to bookingId,
+                    "advisorId" to advisorId
                 )
-                transaction.set(advisorTransactionRef, advisorTx)
+                transaction.set(userTxRef, userTx)
+                
+                // Credit Advisor
+                // We use dot notation for nested fields in update
+                val currentPending = advisorSnapshot.getDouble("earningsInfo.pendingBalance") ?: 0.0
+                val currentLifetime = advisorSnapshot.getDouble("earningsInfo.totalLifetimeEarnings") ?: 0.0
+                
+                transaction.update(advisorRef, 
+                    "earningsInfo.pendingBalance", currentPending + amount,
+                    "earningsInfo.totalLifetimeEarnings", currentLifetime + amount
+                )
+                
+                // Add to Advisor Transactions
+                val advisorTxRef = advisorRef.collection("transactions").document()
+                val advisorTx = hashMapOf(
+                    "id" to advisorTxRef.id,
+                    "amount" to amount,
+                    "type" to "CREDIT",
+                    "category" to "CALL_EARNING",
+                    "description" to "Earning from session",
+                    "timestamp" to Timestamp.now(),
+                    "bookingId" to bookingId,
+                    "userId" to userId
+                )
+                transaction.set(advisorTxRef, advisorTx)
+                
+                // Update Booking Status
+                val collection = if (isInstant) "instant_bookings" else "scheduled_bookings"
+                val bookingRef = db.collection(collection).document(bookingId)
+                transaction.update(bookingRef, 
+                    "bookingStatus", "completed",
+                    "paymentStatus", "completed",
+                    "amount", amount,
+                    "callDuration", callDurationSeconds
+                )
+                
             }.await()
+            android.util.Log.d("BookingRepository", "Transaction success for $bookingId")
             true
         } catch (e: Exception) {
             android.util.Log.e("BookingRepository", "Transaction failed: ${e.message}", e)

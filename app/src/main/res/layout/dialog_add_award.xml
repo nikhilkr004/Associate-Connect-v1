@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:layout_margin="@dimen/_10sdp"
+    android:padding="@dimen/_24sdp"
+    android:background="@drawable/menu_bg">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Add Award / Certificate"
+        android:textSize="@dimen/_14sdp"
+        android:textStyle="bold"
+        android:textColor="@color/green"
+        android:layout_marginBottom="@dimen/_24sdp"/>
+
+    <com.google.android.material.textfield.TextInputLayout
+        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="Award / Certificate Name"
+        android:layout_marginBottom="@dimen/_12sdp">
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/etAwardName"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"/>
+    </com.google.android.material.textfield.TextInputLayout>
+
+    <com.google.android.material.textfield.TextInputLayout
+        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="Issuing Organization"
+        android:layout_marginBottom="@dimen/_12sdp">
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/etAwardIssuer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"/>
+    </com.google.android.material.textfield.TextInputLayout>
+
+    <com.google.android.material.textfield.TextInputLayout
+        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="Date Received"
+        app:startIconDrawable="@drawable/ic_calendar"
+        android:layout_marginBottom="@dimen/_24sdp">
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/etAwardDate"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:focusable="false"
+            android:cursorVisible="false"/>
+    </com.google.android.material.textfield.TextInputLayout>
+    
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:layout_marginBottom="@dimen/_24sdp">
+        
+        <ImageView
+            android:id="@+id/imgAwardPreview"
+            android:layout_width="@dimen/_60sdp"
+            android:layout_height="@dimen/_60sdp"
+            android:src="@drawable/award_icon"
+            android:background="@drawable/double_bg"
+            android:tint="@color/green"
+            android:scaleType="centerCrop"
+            android:clipToOutline="true"/>
+            
+        <TextView
+            android:id="@+id/btnUploadImage"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Upload"
+            android:padding="@dimen/_10sdp"
+            android:background="@drawable/secondary_button_bg"
+            android:layout_marginStart="@dimen/_16sdp"
+            android:textColor="@color/green"
+            android:textSize="@dimen/_14sdp"
+            android:textStyle="bold"
+            android:textAlignment="center"
+            android:drawableTint="@color/green"
+            android:drawableStart="@drawable/upload_icon"/>
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/btnSaveAward"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Add Award"
+        android:padding="@dimen/_12sdp"
+        android:textColor="@color/white"
+        android:textAlignment="center"
+        android:textStyle="bold"
+        android:background="@drawable/primary_button_bg"
+        app:cornerRadius="@dimen/_8sdp"/>
+
+</LinearLayout>

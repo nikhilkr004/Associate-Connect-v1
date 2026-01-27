@@ -140,7 +140,7 @@ class AdvisorAudioCallActivity : AppCompatActivity(), ZegoCallManager.ZegoEventL
                  
                  // Update Rate in Firestore if call is active/starting
                  if (currentCallId.isNotEmpty()) {
-                     db.collection("videoCalls").document(currentCallId) // Using videoCalls collection (legacy)
+                     db.collection("audioCalls").document(currentCallId) // Using audioCalls collection
                         .update("ratePerMinute", currentRate)
                         .addOnFailureListener { Log.e("AdvisorAudio", "Failed to update rate: ${it.message}") }
                  }
@@ -281,6 +281,7 @@ class AdvisorAudioCallActivity : AppCompatActivity(), ZegoCallManager.ZegoEventL
         val updates = hashMapOf<String, Any>(
             "status" to "ongoing",
             "callStartTime" to Timestamp.now(),
+            "startTime" to Timestamp.now(), // Required for index.js payment calc
             "callType" to "AUDIO",
             "ratePerMinute" to currentRate, // Write Rate Snapshot
             "bookingId" to (intent.getStringExtra("BOOKING_REQUEST_ID") ?: intent.getStringExtra("BOOKING_ID") ?: ""), // 🔥 CRITICAL for User App
@@ -418,7 +419,12 @@ class AdvisorAudioCallActivity : AppCompatActivity(), ZegoCallManager.ZegoEventL
         
         Toast.makeText(this, "Call Ended. Processing details...", Toast.LENGTH_SHORT).show()
 
-        Handler(Looper.getMainLooper()).postDelayed({ finish() }, 1000)
+        // Server-Side Payment Trigger
+        // We only update the status to 'ended'. The Cloud Function 'processCallPayment' 
+        // will detect this change and handle the deduction/credit and booking status update.
+        Log.d("AdvisorAudio", "Call ended. Waiting for Cloud Function to process payment.")
+             
+        finish()
     }
 
     private fun updateCallEndStatus() {
@@ -446,14 +452,16 @@ class AdvisorAudioCallActivity : AppCompatActivity(), ZegoCallManager.ZegoEventL
              updates["userId"] = auth.currentUser?.uid ?: ""
         }
 
-        // Using videoCalls collection as per existing code (ensure consistency with creation)
-        db.collection("videoCalls").document(currentCallId).update(updates)
+        // Using audioCalls collection
+        db.collection("audioCalls").document(currentCallId).update(updates)
             .addOnSuccessListener {
+                 Log.d("PAYMENT_DEBUG", "✅ [AUDIO] 'ended' status written. BookingID: ${updates["bookingId"]}. Cloud Function should trigger now.")
                  Toast.makeText(this, "Call Ended. Payment will be processed.", Toast.LENGTH_SHORT).show()
             }
             .addOnFailureListener { e ->
+                Log.e("PAYMENT_DEBUG", "❌ [AUDIO] Failed to write 'ended' status. Payment WILL NOT trigger. Error: ${e.message}")
                 // Fallback
-                db.collection("videoCalls").document(currentCallId).set(updates, com.google.firebase.firestore.SetOptions.merge())
+                db.collection("audioCalls").document(currentCallId).set(updates, com.google.firebase.firestore.SetOptions.merge())
             }
     }
     

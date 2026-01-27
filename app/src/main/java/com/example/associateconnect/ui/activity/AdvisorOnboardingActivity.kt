@@ -117,6 +117,12 @@ class AdvisorOnboardingActivity : AppCompatActivity() {
                 updateUI()
             }
         }
+
+        // Toolbar Back Button
+        val toolbarBinding = com.example.associateconnect.databinding.LayoutToolbarBinding.bind(binding.toolbar.root)
+        toolbarBinding.btnBack.setOnClickListener {
+            onBackPressedDispatcher.onBackPressed()
+        }
     }
     private fun loadStepFragment(step: Int) {
         val fragment = when (step) {

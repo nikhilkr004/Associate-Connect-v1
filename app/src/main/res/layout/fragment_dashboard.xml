@@ -64,17 +64,40 @@
                     android:id="@+id/tvLifetimeEarning"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:layout_marginBottom="24dp"
+                    android:layout_marginTop="@dimen/_2sdp"
                     android:text="₹ 0.00"
                     android:textColor="@color/green"
-                    android:textSize="32sp"
+                    android:textSize="@dimen/_20sdp"
                     android:textStyle="bold"
-                    app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintStart_toStartOf="@+id/tvProfitLabel"
                     app:layout_constraintTop_toBottomOf="@+id/tvProfitLabel"
-                    tools:text="" />
+                    tools:text="100" />
 
+
+                <TextView
+                    android:id="@+id/tvCurrentEarning"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="₹ 0.00"
+                    android:textColor="@color/green"
+                    android:textSize="@dimen/_13sdp"
+                    android:layout_marginBottom="@dimen/_6sdp"
+                    android:textStyle="bold"
+                    app:layout_constraintBottom_toBottomOf="parent"
+                    app:layout_constraintStart_toStartOf="@+id/textView4"
+                    app:layout_constraintTop_toBottomOf="@+id/textView4"
+                    tools:text="100" />
+
+                <TextView
+                    android:id="@+id/textView4"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:maxLines="1"
+                    android:textSize="@dimen/_7sdp"
+                    android:text="Current Earnings"
+                    android:textColor="@color/green"
+                    app:layout_constraintStart_toStartOf="@+id/tvLifetimeEarning"
+                    app:layout_constraintTop_toBottomOf="@+id/tvLifetimeEarning" />
                 <!-- Dummy Chart Line (Visual decoration using an ImageView or View) -->
                 <!-- Ideally use a library or a drawable. I'll use a simple View or text for now. -->
                 <!-- Or just leave it clean. -->

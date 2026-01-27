@@ -45,7 +45,8 @@ class ChatListFragment : Fragment() {
                 putExtra("receiverId", chatItem.studentId)
                 putExtra("IS_HISTORY", true) // Trigger History Mode
                 putExtra("TOTAL_AMOUNT", chatItem.totalAmount)
-                putExtra("advisorName", chatItem.studentName) // Passing User Name as "advisorName" extra key for now, as Activity expects it there for title
+                putExtra("advisorName", chatItem.studentName)
+                putExtra("CALL_TYPE", chatItem.type) // Pass the correct type (VIDEO/AUDIO/CHAT)
             }
             startActivity(intent)
         }

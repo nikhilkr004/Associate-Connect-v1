@@ -22,7 +22,8 @@ data class CallInfo(
     val advisorName: String,
     val bookingId: String,
     val bookingCategory: String,
-    val callType: String
+    val callType: String,
+    val urgencyLevel: String
 ) : Serializable
 
 class HomeViewModel(
@@ -32,6 +33,9 @@ class HomeViewModel(
 
     private val _advisorStatus = MutableLiveData<Resource<AdvisorStatusDataClass>>()
     val advisorStatus: LiveData<Resource<AdvisorStatusDataClass>> = _advisorStatus
+
+    private val _advisorProfile = MutableLiveData<Resource<com.example.associateconnect.data.model.AdvisorDataClass>>()
+    val advisorProfile: LiveData<Resource<com.example.associateconnect.data.model.AdvisorDataClass>> = _advisorProfile
 
     private val _bookings = MutableLiveData<Resource<List<AdvisorBookingDataClass>>>()
     val bookings: LiveData<Resource<List<AdvisorBookingDataClass>>> = _bookings
@@ -47,11 +51,14 @@ class HomeViewModel(
     fun monitorStatus(advisorId: String) {
         viewModelScope.launch {
             _advisorStatus.value = Resource.Loading()
-            // Fetch Avatar
+            // Fetch Avatar and Profile
              launch {
                 advisorRepository.getAdvisor(advisorId).collectLatest { resource ->
                     if (resource is Resource.Success && resource.data != null) {
                         currentAdvisorAvatar = resource.data.basicInfo.profileImage ?: ""
+                        _advisorProfile.value = resource // Expose full profile
+                    } else if (resource is Resource.Error) {
+                         _advisorProfile.value = resource
                     }
                 }
             }
@@ -67,7 +74,7 @@ class HomeViewModel(
     }
 
     private var allBookings: List<AdvisorBookingDataClass> = emptyList()
-    private var currentFilter: String = "Instant"
+    private var currentFilter: String = "All"
 
     fun setFilter(category: String) {
         currentFilter = category
@@ -75,17 +82,27 @@ class HomeViewModel(
     }
 
     private fun applyFilter() {
-        val filtered = allBookings.filter { it.bookingCategory == currentFilter }
+        val filtered = if (currentFilter == "All") {
+            allBookings
+        } else {
+            allBookings.filter { it.bookingCategory == currentFilter }
+        }
         _bookings.value = Resource.Success(filtered)
-        updateStats(filtered)
+        updateStats(allBookings) // Calculate stats on ALL bookings, not just filtered ones
     }
 
     fun monitorBookings(advisorId: String) {
         viewModelScope.launch {
             _bookings.value = Resource.Loading()
-            bookingRepository.getBookingsFlow(advisorId).collectLatest { bookingList ->
-                allBookings = bookingList
-                applyFilter()
+            try {
+                bookingRepository.getBookingsFlow(advisorId).collectLatest { bookingList ->
+                    android.util.Log.d("HomeViewModel", "Received ${bookingList.size} bookings from repository")
+                    allBookings = bookingList
+                    applyFilter()
+                }
+            } catch (e: Exception) {
+                android.util.Log.e("HomeViewModel", "Error monitoring bookings", e)
+                _bookings.value = Resource.Error(e.message ?: "Unknown error")
             }
         }
     }
@@ -168,7 +185,8 @@ class HomeViewModel(
                 advisorName, 
                 booking.bookingId, 
                 booking.bookingCategory,
-                booking.bookingType
+                booking.bookingType,
+                if (booking.bookingCategory.equals("Scheduled", ignoreCase = true)) "Scheduled" else "Medium"
             )
         }
     }

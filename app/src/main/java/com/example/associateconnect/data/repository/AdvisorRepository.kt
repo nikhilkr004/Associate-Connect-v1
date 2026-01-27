@@ -128,14 +128,15 @@ class AdvisorRepository {
                 specializations = safeGetStringList(document, "professionalInfo.specializations").ifEmpty { safeGetStringList(document, "specializations") },
                 certifications = safeGetStringList(document, "professionalInfo.certifications").ifEmpty { safeGetStringList(document, "certifications") },
                 languages = safeGetStringList(document, "professionalInfo.languages").ifEmpty { safeGetStringList(document, "languages") },
-                specializationUrls = safeGetStringMap(document, "professionalInfo.specializationUrls")
+                specializationUrls = safeGetStringMap(document, "professionalInfo.specializationUrls").ifEmpty { safeGetStringMap(document, "specializationUrls") },
+                awards = safeGetAwards(document, "professionalInfo.awards").ifEmpty { safeGetAwards(document, "awards") }
             )
 
             val educationInfo = com.example.associateconnect.data.model.EducationInfo(
                 highestQualification = safeGetString(document, "educationInfo.highestQualification").ifEmpty { safeGetString(document, "highestQualification") },
                 qualificationField = safeGetString(document, "educationInfo.qualificationField").ifEmpty { safeGetString(document, "qualificationField") },
                 university = safeGetString(document, "educationInfo.university").ifEmpty { safeGetString(document, "university") },
-                highestQualificationUrl = safeGetString(document, "educationInfo.highestQualificationUrl")
+                highestQualificationUrl = safeGetString(document, "educationInfo.highestQualificationUrl").ifEmpty { safeGetString(document, "highestQualificationUrl") }
             )
 
             val availabilityInfo = com.example.associateconnect.data.model.AvailabilityInfo(
@@ -172,6 +173,8 @@ class AdvisorRepository {
 
             val resources = com.example.associateconnect.data.model.Resources(
                 linkedinProfile = safeGetString(document, "resources.linkedinProfile").ifEmpty { safeGetString(document, "linkedinProfile") },
+                twitterProfile = safeGetString(document, "resources.twitterProfile").ifEmpty { safeGetString(document, "twitterProfile") },
+                instagramProfile = safeGetString(document, "resources.instagramProfile").ifEmpty { safeGetString(document, "instagramProfile") },
                 website = safeGetString(document, "resources.website").ifEmpty { safeGetString(document, "website") },
                 documentUrls = safeGetStringMap(document, "resources.documentUrls").ifEmpty { safeGetStringMap(document, "documentUrls") }
             )
@@ -203,6 +206,36 @@ class AdvisorRepository {
             e.printStackTrace()
             null
         }
+    }
+
+    private fun safeGetAwards(document: com.google.firebase.firestore.DocumentSnapshot, field: String): List<com.example.associateconnect.data.model.Award> {
+        return try {
+            // Check nested field first
+            var data: Any? = null
+             if (field.contains(".")) {
+                 val parts = field.split(".")
+                 if (parts.size == 2) {
+                     val map = document.get(parts[0]) as? Map<*, *>
+                     data = map?.get(parts[1])
+                 }
+             }
+             if (data == null) data = document.get(field)
+
+             if (data is List<*>) {
+                 data.mapNotNull { item ->
+                     val map = item as? Map<String, Any>
+                     if (map != null) {
+                         com.example.associateconnect.data.model.Award(
+                             id = map["id"] as? String ?: java.util.UUID.randomUUID().toString(),
+                             title = map["title"] as? String ?: "",
+                             issuer = map["issuer"] as? String ?: "",
+                             date = map["date"] as? String ?: "",
+                             url = map["url"] as? String ?: ""
+                         )
+                     } else null
+                 }
+             } else emptyList()
+        } catch (e: Exception) { emptyList() }
     }
 
     private fun safeGetString(document: com.google.firebase.firestore.DocumentSnapshot, field: String): String {
@@ -275,7 +308,16 @@ class AdvisorRepository {
                     isInPersonEnabled = map["inPersonEnabled"] as? Boolean ?: false,
                     isOfficeVisitEnabled = map["officeVisitEnabled"] as? Boolean ?: false
                 )
-            } else com.example.associateconnect.data.model.ScheduledAvailabilityConfig()
+            } else {
+                // Fallback to root or semi-nested
+                com.example.associateconnect.data.model.ScheduledAvailabilityConfig(
+                    isChatEnabled = document.getBoolean("scheduledAvailability.chatEnabled") ?: document.getBoolean("chatEnabled") ?: false,
+                    isAudioCallEnabled = document.getBoolean("scheduledAvailability.audioCallEnabled") ?: document.getBoolean("audioCallEnabled") ?: false,
+                    isVideoCallEnabled = document.getBoolean("scheduledAvailability.videoCallEnabled") ?: document.getBoolean("videoCallEnabled") ?: false,
+                    isInPersonEnabled = document.getBoolean("scheduledAvailability.inPersonEnabled") ?: document.getBoolean("inPersonEnabled") ?: false,
+                    isOfficeVisitEnabled = document.getBoolean("scheduledAvailability.officeVisitEnabled") ?: document.getBoolean("officeVisitEnabled") ?: false
+                )
+            }
         } catch (e: Exception) { com.example.associateconnect.data.model.ScheduledAvailabilityConfig() }
     }
 
@@ -288,7 +330,14 @@ class AdvisorRepository {
                     isAudioCallEnabled = map["audioCallEnabled"] as? Boolean ?: false,
                     isVideoCallEnabled = map["videoCallEnabled"] as? Boolean ?: false
                 )
-            } else com.example.associateconnect.data.model.InstantAvailabilityConfig()
+            } else {
+                // Fallback to root
+                com.example.associateconnect.data.model.InstantAvailabilityConfig(
+                    isChatEnabled = document.getBoolean("instantAvailability.chatEnabled") ?: document.getBoolean("chatEnabled") ?: false,
+                    isAudioCallEnabled = document.getBoolean("instantAvailability.audioCallEnabled") ?: document.getBoolean("audioCallEnabled") ?: false,
+                    isVideoCallEnabled = document.getBoolean("instantAvailability.videoCallEnabled") ?: document.getBoolean("videoCallEnabled") ?: false
+                )
+            }
         } catch (e: Exception) { com.example.associateconnect.data.model.InstantAvailabilityConfig() }
     }
 
@@ -329,7 +378,17 @@ class AdvisorRepository {
                      scheduledVideoFee = (map["scheduledVideoFee"] as? Long)?.toInt() ?: 0,
                      scheduledInPersonFee = (map["scheduledInPersonFee"] as? Long)?.toInt() ?: 0
                  )
-             } else com.example.associateconnect.data.model.PricingInfo()
+             } else {
+                 com.example.associateconnect.data.model.PricingInfo(
+                     instantChatFee = document.getLong("pricingInfo.instantChatFee")?.toInt() ?: document.getLong("instantChatFee")?.toInt() ?: 0,
+                     instantAudioFee = document.getLong("pricingInfo.instantAudioFee")?.toInt() ?: document.getLong("instantAudioFee")?.toInt() ?: 0,
+                     instantVideoFee = document.getLong("pricingInfo.instantVideoFee")?.toInt() ?: document.getLong("instantVideoFee")?.toInt() ?: 0,
+                     scheduledChatFee = document.getLong("pricingInfo.scheduledChatFee")?.toInt() ?: document.getLong("scheduledChatFee")?.toInt() ?: 0,
+                     scheduledAudioFee = document.getLong("pricingInfo.scheduledAudioFee")?.toInt() ?: document.getLong("scheduledAudioFee")?.toInt() ?: 0,
+                     scheduledVideoFee = document.getLong("pricingInfo.scheduledVideoFee")?.toInt() ?: document.getLong("scheduledVideoFee")?.toInt() ?: 0,
+                     scheduledInPersonFee = document.getLong("pricingInfo.scheduledInPersonFee")?.toInt() ?: document.getLong("scheduledInPersonFee")?.toInt() ?: 0
+                 )
+             }
         } catch (e: Exception) { com.example.associateconnect.data.model.PricingInfo() }
     }
 
@@ -357,7 +416,17 @@ class AdvisorRepository {
                     pendingWithdrawals = (map["pendingWithdrawals"] as? Number)?.toDouble() ?: 0.0,
                     totalWithdrawn = (map["totalWithdrawn"] as? Number)?.toDouble() ?: 0.0
                 )
-            } else com.example.associateconnect.data.model.EarningsInfo()
+            } else {
+                 com.example.associateconnect.data.model.EarningsInfo(
+                    totalLifetimeEarnings = document.getDouble("earningsInfo.totalLifetimeEarnings") ?: document.getDouble("totalLifetimeEarnings") ?: 0.0,
+                    todayEarnings = document.getDouble("earningsInfo.todayEarnings") ?: document.getDouble("todayEarnings") ?: 0.0,
+                    thisWeekEarnings = document.getDouble("earningsInfo.thisWeekEarnings") ?: document.getDouble("thisWeekEarnings") ?: 0.0,
+                    thisMonthEarnings = document.getDouble("earningsInfo.thisMonthEarnings") ?: document.getDouble("thisMonthEarnings") ?: 0.0,
+                    pendingBalance = document.getDouble("earningsInfo.pendingBalance") ?: document.getDouble("pendingBalance") ?: 0.0,
+                    pendingWithdrawals = document.getDouble("earningsInfo.pendingWithdrawals") ?: document.getDouble("pendingWithdrawals") ?: 0.0,
+                    totalWithdrawn = document.getDouble("earningsInfo.totalWithdrawn") ?: document.getDouble("totalWithdrawn") ?: 0.0
+                )
+            }
         } catch (e: Exception) { com.example.associateconnect.data.model.EarningsInfo() }
     }
 

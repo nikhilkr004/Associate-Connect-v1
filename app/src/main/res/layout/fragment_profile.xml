@@ -290,7 +290,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:layout_marginStart="16dp"
-                    android:text="Medical all History"
+                    android:text="Booking all History"
                     android:textColor="@color/black"
                     android:textSize="14sp" />
 
@@ -360,7 +360,7 @@
                 <ImageView
                     android:layout_width="24dp"
                     android:layout_height="24dp"
-                    android:src="@drawable/portfolio"
+                    android:src="@drawable/checkmark"
                     app:tint="@color/black" />
 
                 <TextView
@@ -368,7 +368,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:layout_marginStart="16dp"
-                    android:text="Favorite Doctors"
+                    android:text="Favorite Advisor"
                     android:textColor="@color/black"
                     android:textSize="14sp" />
 

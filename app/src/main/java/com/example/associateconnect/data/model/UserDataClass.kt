@@ -15,5 +15,8 @@ data class UserDataClass(
     val location: String? = null,
     val preferredLanguage: String = "en",
     val jointAt: String = "",
-
-    )
+    val walletBalance: Double = 0.0,
+    val fcmToken: String? = null,
+    val favoriteAdvisors: List<String> = emptyList(),
+    val stability: String? = null
+)
