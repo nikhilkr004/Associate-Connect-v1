@@ -110,6 +110,10 @@ class ProfessionalDetailsFragment : Fragment() {
                 qualificationName = eduInfo.highestQualification
                 if (qualificationName.isNotEmpty()) {
                     binding.etHighestQualification.setText(qualificationName)
+                    // Visual indicator if certificate is uploaded
+                    if (eduInfo.highestQualificationUrl.isNotEmpty()) {
+                        binding.etHighestQualification.setCompoundDrawablesWithIntrinsicBounds(0, 0, R.drawable.check_circle, 0)
+                    }
                 }
 
                 selectedSpecializations.clear()

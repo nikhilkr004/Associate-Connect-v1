@@ -56,7 +56,14 @@ class OnboardingViewModel(
             _advisorData.value = Resource.Loading()
             advisorRepository.getAdvisor(userId).collectLatest { resource ->
                 if (resource is Resource.Success && resource.data != null) {
-                    _advisorData.value = resource
+                    // Check if phone number is empty in Firestore but available in Auth
+                    var data = resource.data
+                    if (data.basicInfo.phoneNumber.isEmpty() && auth.currentUser?.phoneNumber != null) {
+                        data = data.copy(
+                            basicInfo = data.basicInfo.copy(phoneNumber = auth.currentUser?.phoneNumber!!)
+                        )
+                    }
+                    _advisorData.value = Resource.Success(data)
                 } else if (resource is Resource.Error) {
                     // If error or not found, maybe initialize with default but keep basic info from Auth
                     val defaultWithAuth = createDataFromAuth(auth.currentUser)

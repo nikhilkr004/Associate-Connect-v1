@@ -186,9 +186,16 @@ class AvailabilitySlotsFragment : Fragment() {
                 // If first load:
                 // If first load (or empty local slots), populate from config. 
                 // Using updateUIFromConfig handles default generation if config.generatedSlots is empty.
-                if (generatedSlots.isEmpty()) {
-                     updateUIFromConfig(config)
-                }
+                // Always sync with ViewModel on load/update to ensure DB data is shown
+                // If the user has just typed something and a background update happens, this might overwrite.
+                // But in this flow, updates come from Repository loading or internal saves.
+                
+                // Load UI for current Active Tab
+                val config = if (isVirtualTabActive) virtualSchedule else inPersonSchedule
+                
+                // Compare with current to avoid unnecessary redraws/loops
+                // But for "Show all data", we prioritize the ViewModel source.
+                updateUIFromConfig(config)
                 
                 // Actually, ensure styles are correct (tab color etc)
                 updateTabStyle(isVirtualTabActive)

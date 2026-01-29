@@ -101,6 +101,9 @@ class AdvisorOnboardingActivity : AppCompatActivity() {
         binding.btnNext.setOnClickListener {
             if (validateCurrentStep()) {
                 if (currentStep < totalSteps) {
+                    // Auto-save current progress
+                    viewModel.saveData()
+                    
                     currentStep++
                     loadStepFragment(currentStep)
                     updateUI()
