@@ -178,14 +178,6 @@ class AvailabilitySlotsFragment : Fragment() {
                 // But `generatedSlots` is local state until save.
                 // We'll trust that ViewModel updates came from loading or external saves.
                 
-                // Load UI for current Active Tab
-                val config = if (isVirtualTabActive) virtualSchedule else inPersonSchedule
-                
-                // Only update if current in-memory differs significantly or on first load?
-                // For simplicity, we sync on load. If user clicks "Save" then "Observe" happens, it's fine.
-                // If first load:
-                // If first load (or empty local slots), populate from config. 
-                // Using updateUIFromConfig handles default generation if config.generatedSlots is empty.
                 // Always sync with ViewModel on load/update to ensure DB data is shown
                 // If the user has just typed something and a background update happens, this might overwrite.
                 // But in this flow, updates come from Repository loading or internal saves.
