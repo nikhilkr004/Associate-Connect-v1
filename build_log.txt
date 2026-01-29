@@ -1,0 +1,136 @@
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::load has been called by net.rubygrapefruit.platform.internal.NativeLibraryLoader in an unnamed module (file:/C:/Users/asus/.gradle/wrapper/dists/gradle-8.11.1-bin/bpt9gzteqjrbo1mjrsomdt32c/gradle-8.11.1/lib/native-platform-0.22-milestone-26.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+> Task :app:clean
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:mergeDebugNativeDebugMetadata NO-SOURCE
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:generateDebugResValues
+> Task :app:generateDebugResources
+> Task :app:processDebugGoogleServices
+> Task :app:dataBindingMergeDependencyArtifactsDebug
+> Task :app:packageDebugResources
+> Task :app:dataBindingTriggerDebug
+> Task :app:mapDebugSourceSetPaths
+> Task :app:createDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksDebug
+> Task :app:checkDebugAarMetadata
+> Task :app:processDebugMainManifest
+> Task :app:processDebugManifest
+> Task :app:processDebugManifestForPackage
+> Task :app:javaPreCompileDebug
+> Task :app:mergeDebugShaders
+> Task :app:compileDebugShaders NO-SOURCE
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :app:mergeDebugAssets
+> Task :app:compressDebugAssets
+> Task :app:checkDebugDuplicateClasses
+> Task :app:parseDebugLocalResources
+> Task :app:desugarDebugFileDependencies
+> Task :app:mergeDebugJniLibFolders
+> Task :app:mergeLibDexDebug
+> Task :app:validateSigningDebug
+> Task :app:writeDebugAppMetadata
+> Task :app:writeDebugSigningConfigVersions
+> Task :app:mergeDebugNativeLibs
+> Task :app:stripDebugDebugSymbols
+> Task :app:mergeExtDexDebug
+> Task :app:mergeDebugResources
+> Task :app:dataBindingGenBaseClassesDebug
+> Task :app:processDebugResources
+
+> Task :app:compileDebugKotlin
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:15:49 Unresolved reference 'ActivityBookingSummaryBinding'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:23:28 Cannot infer type for this parameter. Please specify it explicitly.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:23:28 Not enough information to infer type argument for 'T'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:23:28 Cannot infer type for this parameter. Please specify it explicitly.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:23:28 Property delegate must have a 'getValue(BookingSummaryActivity, KProperty1<BookingSummaryActivity, ERROR CLASS: Cannot infer argument for type parameter T>)' method. None of the following functions is applicable:
+fun <T> Lazy<T>.getValue(thisRef: Any?, property: KProperty<*>): T
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:23:28 Not enough information to infer type argument for 'T'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:23:33 Cannot infer type for this parameter. Please specify it explicitly.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:24:9 Unresolved reference 'ActivityBookingSummaryBinding'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:32:9 None of the following candidates is applicable:
+fun setContentView(p0: Int): Unit
+fun setContentView(p0: View?): Unit
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:32:32 Cannot access 'val File.root: File': it is internal in file.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:56:17 Cannot infer type for this parameter. Please specify it explicitly.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:56:17 Not enough information to infer type argument for 'T'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:56:23 Cannot infer type for this parameter. Please specify it explicitly.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:58:13 Unresolved reference 'tvStudentName'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:59:13 Unresolved reference 'tvStudentLocation'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:65:27 Unresolved reference 'ivUserProfile'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:69:13 Unresolved reference 'tvDate'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:70:13 Unresolved reference 'tvTime'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:71:13 Unresolved reference 'tvBookingType'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:72:13 Unresolved reference 'tvBookingFor'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:75:13 Unresolved reference 'tvProblem'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:76:13 Unresolved reference 'tvNotes'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:79:13 Unresolved reference 'tvFee'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:80:13 Unresolved reference 'tvTotal'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:87:17 Cannot infer type for this parameter. Please specify it explicitly.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:87:17 Not enough information to infer type argument for 'T'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:87:23 Cannot infer type for this parameter. Please specify it explicitly.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:91:25 Unresolved reference 'layoutPendingActions'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:92:25 Unresolved reference 'btnStartCall'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:93:25 Unresolved reference 'tvStatusOnly'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:94:25 Unresolved reference 'tvStatusOnly'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:95:25 Unresolved reference 'tvStatusOnly'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:97:25 Unresolved reference 'layoutPendingActions'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:98:25 Unresolved reference 'btnStartCall'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:99:25 Unresolved reference 'tvStatusOnly'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:103:21 Unresolved reference 'layoutPendingActions'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:104:21 Unresolved reference 'tvStatusOnly'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:105:21 Unresolved reference 'btnStartCall'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:107:21 Unresolved reference 'btnStartCall'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:110:21 Unresolved reference 'layoutPendingActions'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:111:21 Unresolved reference 'btnStartCall'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:112:21 Unresolved reference 'tvStatusOnly'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:113:21 Unresolved reference 'tvStatusOnly'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:114:21 Unresolved reference 'tvStatusOnly'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:117:22 Unresolved reference 'layoutPendingActions'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:118:22 Unresolved reference 'btnStartCall'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:119:22 Unresolved reference 'tvStatusOnly'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:120:22 Unresolved reference 'tvStatusOnly'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:121:22 Unresolved reference 'tvStatusOnly'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:124:21 Unresolved reference 'layoutPendingActions'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:125:22 Unresolved reference 'btnStartCall'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:126:21 Unresolved reference 'tvStatusOnly'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:127:21 Unresolved reference 'tvStatusOnly'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:128:21 Unresolved reference 'tvStatusOnly'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:131:22 Unresolved reference 'layoutPendingActions'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:132:22 Unresolved reference 'btnStartCall'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:133:22 Unresolved reference 'tvStatusOnly'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:134:22 Unresolved reference 'tvStatusOnly'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:145:29 Unresolved reference 'tvStudentLocation'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:147:33 Unresolved reference 'ivUserProfile'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:152:47 Unresolved reference 'ivUserProfile'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:157:25 Unresolved reference 'tvStudentLocation'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:170:33 Unresolved reference 'booking'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:175:34 Unresolved reference 'booking'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:181:51 Unresolved reference 'message'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:181:80 Unresolved reference 'show'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:204:17 Unresolved reference 'btnBack'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:206:17 Unresolved reference 'btnAccept'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:210:17 Unresolved reference 'btnReject'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/ui/activity/BookingSummaryActivity.kt:214:17 Unresolved reference 'btnStartCall'.
+
+> Task :app:compileDebugKotlin FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:compileDebugKotlin'.
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
+   > Compilation error. See log for more details
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights.
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 41s
+33 actionable tasks: 33 executed

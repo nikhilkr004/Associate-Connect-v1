@@ -1,0 +1,117 @@
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::load has been called by net.rubygrapefruit.platform.internal.NativeLibraryLoader in an unnamed module (file:/C:/Users/asus/.gradle/wrapper/dists/gradle-8.11.1-bin/bpt9gzteqjrbo1mjrsomdt32c/gradle-8.11.1/lib/native-platform-0.22-milestone-26.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:mergeDebugNativeDebugMetadata NO-SOURCE
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:dataBindingMergeDependencyArtifactsDebug UP-TO-DATE
+> Task :app:generateDebugResValues UP-TO-DATE
+> Task :app:generateDebugResources UP-TO-DATE
+> Task :app:processDebugGoogleServices UP-TO-DATE
+> Task :app:mergeDebugResources UP-TO-DATE
+> Task :app:packageDebugResources UP-TO-DATE
+> Task :app:parseDebugLocalResources UP-TO-DATE
+> Task :app:dataBindingGenBaseClassesDebug UP-TO-DATE
+> Task :app:dataBindingTriggerDebug UP-TO-DATE
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :app:processDebugManifest UP-TO-DATE
+> Task :app:processDebugManifestForPackage UP-TO-DATE
+> Task :app:processDebugResources UP-TO-DATE
+> Task :app:javaPreCompileDebug UP-TO-DATE
+> Task :app:mergeDebugShaders UP-TO-DATE
+> Task :app:compileDebugShaders NO-SOURCE
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :app:mergeDebugAssets UP-TO-DATE
+> Task :app:compressDebugAssets UP-TO-DATE
+> Task :app:checkDebugDuplicateClasses UP-TO-DATE
+> Task :app:desugarDebugFileDependencies UP-TO-DATE
+> Task :app:mergeExtDexDebug UP-TO-DATE
+> Task :app:mergeLibDexDebug UP-TO-DATE
+> Task :app:mergeDebugJniLibFolders UP-TO-DATE
+> Task :app:mergeDebugNativeLibs UP-TO-DATE
+> Task :app:stripDebugDebugSymbols UP-TO-DATE
+> Task :app:validateSigningDebug UP-TO-DATE
+> Task :app:writeDebugAppMetadata UP-TO-DATE
+> Task :app:writeDebugSigningConfigVersions UP-TO-DATE
+
+> Task :app:compileDebugKotlin FAILED
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/Fragments/HomeFragment.kt:75:13 Unresolved reference 'showToast'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/Fragments/HomeFragment.kt:117:17 Unresolved reference 'showToast'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/Fragments/HomeFragment.kt:131:21 Unresolved reference 'showBookingDetails'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/Fragments/HomeFragment.kt:134:21 Unresolved reference 'initiateVideoCallToStudent'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/Fragments/HomeFragment.kt:155:37 Unresolved reference 'updateUI'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/Fragments/HomeFragment.kt:159:41 Unresolved reference 'loadRecentBookings'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/Fragments/HomeFragment.kt:160:41 Unresolved reference 'setupCallResponseListener'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/Fragments/HomeFragment.kt:164:33 Unresolved reference 'createDefaultStatus'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/Fragments/HomeFragment.kt:168:29 Unresolved reference 'showToast'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/Fragments/HomeFragment.kt:177:6 Syntax error: Expecting 'catch' or 'finally'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/Fragments/HomeFragment.kt:179:5 Modifier 'private' is not applicable to 'local function'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/Fragments/HomeFragment.kt:182:34 Unresolved reference 'saveStatusToFirestore'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/Fragments/HomeFragment.kt:188:5 Modifier 'private' is not applicable to 'local function'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/Fragments/HomeFragment.kt:197:34 Unresolved reference 'goOnline'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/Fragments/HomeFragment.kt:198:34 Unresolved reference 'goOnline'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/Fragments/HomeFragment.kt:199:34 Unresolved reference 'goOnline'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/Fragments/HomeFragment.kt:220:5 Modifier 'private' is not applicable to 'local function'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/Fragments/HomeFragment.kt:229:28 Cannot infer type for this parameter. Please specify it explicitly.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/Fragments/HomeFragment.kt:229:32 Cannot infer type for this parameter. Please specify it explicitly.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/Fragments/HomeFragment.kt:229:34 Unresolved reference 'saveStatusToFirestore'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/Fragments/HomeFragment.kt:231:13 Unresolved reference 'updateMainAdvisorDocument'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/Fragments/HomeFragment.kt:232:13 Unresolved reference 'loadRecentBookings'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/Fragments/HomeFragment.kt:233:13 Unresolved reference 'setupCallResponseListener'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/Fragments/HomeFragment.kt:241:5 Modifier 'private' is not applicable to 'local function'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/Fragments/HomeFragment.kt:246:28 Cannot infer type for this parameter. Please specify it explicitly.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/Fragments/HomeFragment.kt:246:32 Cannot infer type for this parameter. Please specify it explicitly.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/Fragments/HomeFragment.kt:246:34 Unresolved reference 'saveStatusToFirestore'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/Fragments/HomeFragment.kt:248:13 Unresolved reference 'updateMainAdvisorDocument'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/Fragments/HomeFragment.kt:249:13 Unresolved reference 'hideBookingSection'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/Fragments/HomeFragment.kt:257:5 Modifier 'private' is not applicable to 'local function'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/Fragments/HomeFragment.kt:264:25 Unresolved reference 'updateUI'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/Fragments/HomeFragment.kt:272:25 Unresolved reference 'showToast'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/Fragments/HomeFragment.kt:273:25 Unresolved reference 'updateAdditionalUI'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/Fragments/HomeFragment.kt:281:21 Unresolved reference 'showToast'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/Fragments/HomeFragment.kt:289:5 Modifier 'private' is not applicable to 'local function'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/Fragments/HomeFragment.kt:308:5 Modifier 'private' is not applicable to 'local function'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/Fragments/HomeFragment.kt:324:13 Unresolved reference 'updateAdditionalUI'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/Fragments/HomeFragment.kt:330:5 Modifier 'private' is not applicable to 'local function'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/Fragments/HomeFragment.kt:348:5 Modifier 'private' is not applicable to 'local function'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/Fragments/HomeFragment.kt:357:21 Unresolved reference 'updateBookingsUI'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/Fragments/HomeFragment.kt:367:5 Modifier 'private' is not applicable to 'local function'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/Fragments/HomeFragment.kt:373:21 Unresolved reference 'updateBookingsUI'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/Fragments/HomeFragment.kt:383:5 Modifier 'private' is not applicable to 'local function'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/Fragments/HomeFragment.kt:389:13 Unresolved reference 'updateBookingStats'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/Fragments/HomeFragment.kt:403:5 Modifier 'private' is not applicable to 'local function'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/Fragments/HomeFragment.kt:416:5 Modifier 'private' is not applicable to 'local function'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/Fragments/HomeFragment.kt:438:5 Modifier 'private' is not applicable to 'local function'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/Fragments/HomeFragment.kt:449:5 Modifier 'private' is not applicable to 'local function'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/Fragments/HomeFragment.kt:492:5 Modifier 'private' is not applicable to 'local function'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/Fragments/HomeFragment.kt:500:5 Modifier 'override' is not applicable to 'local function'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/Fragments/HomeFragment.kt:506:17 Unresolved reference 'setupCallResponseListener'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/Fragments/HomeFragment.kt:513:5 Modifier 'override' is not applicable to 'local function'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/Fragments/HomeFragment.kt:524:5 Modifier 'override' is not applicable to 'local function'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/Fragments/HomeFragment.kt:528:17 Unresolved reference 'loadCurrentStatus'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/Fragments/HomeFragment.kt:536:5 Unresolved reference 'companion'.
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/Fragments/HomeFragment.kt:536:14 Syntax error: Unexpected tokens (use ';' to separate expressions on the same line).
+e: file:///C:/Users/asus/AndroidStudioProjects/AssociateConnect/app/src/main/java/com/example/associateconnect/Fragments/HomeFragment.kt:539:2 Syntax error: Missing '}.
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:compileDebugKotlin'.
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
+   > Compilation error. See log for more details
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights.
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 5s
+32 actionable tasks: 1 executed, 31 up-to-date
