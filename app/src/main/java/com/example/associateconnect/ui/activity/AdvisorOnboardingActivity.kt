@@ -30,6 +30,7 @@ class AdvisorOnboardingActivity : AppCompatActivity() {
     private lateinit var viewModel: OnboardingViewModel
     private var currentStep = 1
     private val totalSteps = 6
+    private var isFinalSubmission = false
 
     companion object {
         private const val TAG = "AdvisorOnboarding"
@@ -84,9 +85,11 @@ class AdvisorOnboardingActivity : AppCompatActivity() {
                 }
                 is Resource.Success -> {
                     binding.btnNext.isEnabled = true
-                    Toast.makeText(this, "Profile Completed!", Toast.LENGTH_SHORT).show()
-                    startActivity(Intent(this, MainActivity::class.java))
-                    finish()
+                    if (isFinalSubmission) {
+                        Toast.makeText(this, "Profile Completed!", Toast.LENGTH_SHORT).show()
+                        startActivity(Intent(this, MainActivity::class.java))
+                        finish()
+                    }
                 }
                 is Resource.Error -> {
                     binding.btnNext.isEnabled = true
@@ -102,12 +105,14 @@ class AdvisorOnboardingActivity : AppCompatActivity() {
             if (validateCurrentStep()) {
                 if (currentStep < totalSteps) {
                     // Auto-save current progress
+                    isFinalSubmission = false
                     viewModel.saveData()
                     
                     currentStep++
                     loadStepFragment(currentStep)
                     updateUI()
                 } else {
+                    isFinalSubmission = true
                     viewModel.saveData()
                 }
             }
