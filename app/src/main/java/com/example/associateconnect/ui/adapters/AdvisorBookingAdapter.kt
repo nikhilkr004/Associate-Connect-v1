@@ -79,7 +79,7 @@ class AdvisorBookingAdapter(
             handler.removeCallbacks(updateRunnable)
         }
     }
-    
+
     // View Type Logic
     override fun getItemViewType(position: Int): Int {
         val booking = bookings[position]
@@ -110,7 +110,11 @@ class AdvisorBookingAdapter(
         }
     }
 
-    override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int, payloads: MutableList<Any>) {
+    override fun onBindViewHolder(
+        holder: RecyclerView.ViewHolder,
+        position: Int,
+        payloads: MutableList<Any>
+    ) {
         if (payloads.isNotEmpty() && payloads.contains("TIMER_UPDATE")) {
             if (holder is InstantBookingViewHolder) {
                 holder.updateTimer(bookings[position])
@@ -119,14 +123,14 @@ class AdvisorBookingAdapter(
             super.onBindViewHolder(holder, position, payloads)
         }
     }
-    
+
     override fun getItemCount(): Int = bookings.size
-    
+
     override fun onDetachedFromRecyclerView(recyclerView: RecyclerView) {
         super.onDetachedFromRecyclerView(recyclerView)
         stopTimer()
     }
-    
+
     fun cleanup() {
         stopTimer()
         handler.removeCallbacksAndMessages(null)
@@ -142,11 +146,12 @@ class AdvisorBookingAdapter(
                 tvBookingTime.text = booking.getFormattedBookingTime()
                 tvBookingDate.text = booking.getFormattedDate()
                 tvPurpose.text = booking.purpose
-                
+
                 tvBookingType.text = "Instant ${booking.bookingType} Booking"
-                
+
                 if (booking.studentProfileImage.isNotEmpty()) {
-                    Glide.with(root.context).load(booking.studentProfileImage).placeholder(R.drawable.user).into(ivUserProfile)
+                    Glide.with(root.context).load(booking.studentProfileImage)
+                        .placeholder(R.drawable.user).into(ivUserProfile)
                 } else {
                     ivUserProfile.setImageResource(R.drawable.user)
                 }
@@ -157,12 +162,17 @@ class AdvisorBookingAdapter(
                         btnAccept.visibility = View.GONE
                         btnReject.visibility = View.GONE
                         tvRemainingTime.text = "Expired ❌"
-                        tvRemainingTime.setTextColor(ContextCompat.getColor(root.context, R.color.red))
+                        tvRemainingTime.setTextColor(
+                            ContextCompat.getColor(
+                                root.context,
+                                R.color.red
+                            )
+                        )
                         tvRemainingTime.visibility = View.VISIBLE
                     } else {
                         btnAccept.visibility = View.VISIBLE
                         btnReject.visibility = View.VISIBLE
-                        
+
                         updateTimer(booking) // Initial timer set
                         tvRemainingTime.visibility = View.VISIBLE
 
@@ -172,15 +182,20 @@ class AdvisorBookingAdapter(
                         }
                     }
                 } else if (booking.bookingStatus == "accepted" || booking.bookingStatus == "confirmed") {
-                     btnAccept.visibility = View.GONE
-                     btnReject.visibility = View.GONE
-                     tvRemainingTime.visibility = View.GONE
+                    btnAccept.visibility = View.GONE
+                    btnReject.visibility = View.GONE
+                    tvRemainingTime.visibility = View.GONE
                 } else {
-                     btnAccept.visibility = View.GONE
-                     btnReject.visibility = View.GONE
-                     tvRemainingTime.text = booking.getStatusDisplayText()
-                     tvRemainingTime.setTextColor(ContextCompat.getColor(root.context, booking.getStatusColor()))
-                     tvRemainingTime.visibility = View.VISIBLE
+                    btnAccept.visibility = View.GONE
+                    btnReject.visibility = View.GONE
+                    tvRemainingTime.text = booking.getStatusDisplayText()
+                    tvRemainingTime.setTextColor(
+                        ContextCompat.getColor(
+                            root.context,
+                            booking.getStatusColor()
+                        )
+                    )
+                    tvRemainingTime.visibility = View.VISIBLE
                 }
 
                 btnAccept.setOnClickListener { onAcceptClick(booking) }
@@ -190,19 +205,19 @@ class AdvisorBookingAdapter(
         }
 
         fun updateTimer(booking: AdvisorBookingDataClass) {
-             binding.apply {
-                 val remainingTime = booking.getRemainingTimeFormatted()
-                 tvRemainingTime.text = "Respond in: $remainingTime"
-                 
-                 val deadline = booking.advisorResponseDeadline?.toDate()?.time ?: 0L
-                 val remainingMinutes = (deadline - System.currentTimeMillis()) / (60 * 1000)
-                 val textColor = when {
-                     remainingMinutes <= 1 -> R.color.red
-                     remainingMinutes <= 3 -> R.color.orange
-                     else -> R.color.green
-                 }
-                 tvRemainingTime.setTextColor(ContextCompat.getColor(root.context, textColor))
-             }
+            binding.apply {
+                val remainingTime = booking.getRemainingTimeFormatted()
+                tvRemainingTime.text = "Respond in: $remainingTime"
+
+                val deadline = booking.advisorResponseDeadline?.toDate()?.time ?: 0L
+                val remainingMinutes = (deadline - System.currentTimeMillis()) / (60 * 1000)
+                val textColor = when {
+                    remainingMinutes <= 1 -> R.color.red
+                    remainingMinutes <= 3 -> R.color.orange
+                    else -> R.color.green
+                }
+                tvRemainingTime.setTextColor(ContextCompat.getColor(root.context, textColor))
+            }
         }
     }
 
@@ -217,7 +232,7 @@ class AdvisorBookingAdapter(
                 tvBookingDate.text = booking.getFormattedDate()
                 tvPurpose.text = booking.purpose
                 tvBookingType.text = "Scheduled ${booking.bookingType} Booking"
-                
+
                 // Set Booking Slot
                 if (booking.bookingSlot.isNotEmpty()) {
                     tvPurpose.text = booking.bookingSlot
@@ -226,15 +241,21 @@ class AdvisorBookingAdapter(
                 }
 
                 if (booking.studentProfileImage.isNotEmpty()) {
-                    Glide.with(root.context).load(booking.studentProfileImage).placeholder(R.drawable.user).into(ivUserProfile)
+                    Glide.with(root.context).load(booking.studentProfileImage)
+                        .placeholder(R.drawable.user).into(ivUserProfile)
                 } else {
                     ivUserProfile.setImageResource(R.drawable.user)
                 }
 
                 // Status
                 bookingStatus.text = booking.getStatusDisplayText()
-                bookingStatus.setTextColor(ContextCompat.getColor(root.context, booking.getStatusColor()))
-                
+                bookingStatus.setTextColor(
+                    ContextCompat.getColor(
+                        root.context,
+                        booking.getStatusColor()
+                    )
+                )
+
                 root.setOnClickListener { onItemClick(booking) }
             }
         }

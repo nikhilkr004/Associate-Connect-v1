@@ -29,6 +29,11 @@ data class AdvisorBookingDataClass(
 
     // 🔥 UPDATED: Use Timestamp instead of Long
     var bookingTimestamp: Timestamp? = null,
+    
+    // Fallback for Instant Bookings
+    @PropertyName("timestamp")
+    var timestamp: Timestamp? = null,
+
     val advisorResponseDeadline: Timestamp? = null,
     val advisorCalledAt: Timestamp? = null,
     val sessionAmount: Double = 100.0,
@@ -85,9 +90,10 @@ data class AdvisorBookingDataClass(
     // 🔥 FIX: Safe timestamp conversion methods
     fun getFormattedBookingTime(): String {
         return try {
-            if (bookingTimestamp != null) {
+            val ts = bookingTimestamp ?: timestamp
+            if (ts != null) {
                 java.text.SimpleDateFormat("hh:mm a", java.util.Locale.getDefault())
-                    .format(bookingTimestamp!!.toDate())
+                    .format(ts.toDate())
             } else {
                 "Time N/A"
             }
@@ -98,9 +104,10 @@ data class AdvisorBookingDataClass(
 
     fun getFormattedDate(): String {
         return try {
-            if (bookingTimestamp != null) {
+            val ts = bookingTimestamp ?: timestamp
+            if (ts != null) {
                 java.text.SimpleDateFormat("dd MMM yyyy", java.util.Locale.getDefault())
-                    .format(bookingTimestamp!!.toDate())
+                    .format(ts.toDate())
             } else {
                 "Date N/A"
             }
@@ -112,7 +119,7 @@ data class AdvisorBookingDataClass(
     // 🔥 ADD: Get timestamp as Long for calculations
     fun getBookingTimestampAsLong(): Long {
         // Default to 0L check to prevent "Today" false positives
-        return bookingTimestamp?.toDate()?.time ?: 0L
+        return (bookingTimestamp ?: timestamp)?.toDate()?.time ?: 0L
     }
     
     fun getAdvisorResponseDeadlineAsLong(): Long {
