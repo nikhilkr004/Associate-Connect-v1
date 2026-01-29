@@ -19,6 +19,7 @@ class SpecializationAdapter(
 ) : RecyclerView.Adapter<SpecializationAdapter.ViewHolder>() {
 
     private val selectedItems = preSelected.toMutableList()
+    private val uploadedUrlMap = uploadedUrls.toMutableMap()
 
     inner class ViewHolder(val binding: ItemSpecializationRowBinding) : RecyclerView.ViewHolder(binding.root)
 
@@ -45,12 +46,12 @@ class SpecializationAdapter(
 
             // Logic for Upload Button State
             if (isSelected) {
-                if (uploadedUrls.containsKey(spec)) {
+                if (uploadedUrlMap.containsKey(spec)) {
                     etUpload.setText("Certificate Uploaded")
                     etUpload.setCompoundDrawablesWithIntrinsicBounds(0, 0, R.drawable.check_circle, 0) // Ensure drawable exists
                     etUpload.compoundDrawableTintList = ContextCompat.getColorStateList(root.context, R.color.green)
                 } else {
-                    etUpload.setText("")
+                    etUpload.setText("Upload Certificate") // Changed from empty string for clarity
                     etUpload.setCompoundDrawablesWithIntrinsicBounds(0, 0, R.drawable.upload_icon, 0) // Ensure drawable exists
                     etUpload.compoundDrawableTintList = ContextCompat.getColorStateList(root.context, R.color.gray)
                 }
@@ -84,7 +85,8 @@ class SpecializationAdapter(
 
     override fun getItemCount() = allSpecializations.size
     
-    fun updateUploadStatus(specName: String) {
+    fun markAsUploaded(specName: String) {
+        uploadedUrlMap[specName] = "uploaded"
         val pos = allSpecializations.indexOf(specName)
         if (pos != -1) {
             notifyItemChanged(pos)

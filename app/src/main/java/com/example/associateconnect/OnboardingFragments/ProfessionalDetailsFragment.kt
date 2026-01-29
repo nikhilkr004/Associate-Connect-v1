@@ -34,8 +34,10 @@ class ProfessionalDetailsFragment : Fragment() {
     // Qualification Data (Local state for dialogs/validation before sync)
     private var qualificationName: String = ""
     
-    // Specialization Data
     private val selectedSpecializations = mutableListOf<String>()
+    
+    // Adapter Ref
+    private var specializationAdapter: com.example.associateconnect.ui.adapters.SpecializationAdapter? = null
 
     // Current Upload Context
     private var currentUploadType = "" // "QUALIFICATION" or SPECIALIZATION_NAME
@@ -136,6 +138,9 @@ class ProfessionalDetailsFragment : Fragment() {
                          activeDialogTextView?.text = "Certificate Uploaded"
                          activeDialogTextView?.setTextColor(ContextCompat.getColor(requireContext(), R.color.green))
                     } else {
+                         // Update Adapter State to prevent scroll reset
+                         specializationAdapter?.markAsUploaded(currentUploadType)
+                         
                          activeEditText?.setText("Certificate Uploaded")
                          activeEditText?.setCompoundDrawablesWithIntrinsicBounds(0, 0, R.drawable.check_circle, 0)
                          activeEditText?.compoundDrawableTintList = ContextCompat.getColorStateList(requireContext(), R.color.green)
@@ -253,6 +258,7 @@ class ProfessionalDetailsFragment : Fragment() {
                 pickPdfLauncher.launch(arrayOf("application/pdf"))
             }
         )
+        specializationAdapter = adapter
         
         rvSpecializations.layoutManager = androidx.recyclerview.widget.LinearLayoutManager(requireContext())
         rvSpecializations.adapter = adapter
