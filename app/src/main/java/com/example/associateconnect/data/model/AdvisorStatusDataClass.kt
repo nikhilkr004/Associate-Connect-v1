@@ -2,6 +2,7 @@ package com.example.associateconnect.data.model
 
 import com.google.firebase.Timestamp
 
+@com.google.firebase.firestore.IgnoreExtraProperties
 data class AdvisorStatusDataClass(
     val advisorId: String = "",
     var isActive: Boolean = false,
@@ -54,6 +55,7 @@ data class AdvisorStatusDataClass(
     }
 
     // 🔥 NEW: Check if advisor can accept new calls
+    @com.google.firebase.firestore.Exclude
     fun canAcceptNewCalls(): Boolean {
         return isActive &&
                 acceptNewBookings &&
@@ -81,6 +83,7 @@ data class AdvisorStatusDataClass(
     }
 
     // 🔥 NEW: Get availability status message
+    @com.google.firebase.firestore.Exclude
     fun getAvailabilityMessage(): String {
         return when {
             !isActive -> "Advisor is offline"
@@ -91,12 +94,14 @@ data class AdvisorStatusDataClass(
         }
     }
 
+    @com.google.firebase.firestore.Exclude
     fun getFormattedTotalActiveTime(): String {
         val hours = totalActiveTime / (1000 * 60 * 60)
         val minutes = (totalActiveTime % (1000 * 60 * 60)) / (1000 * 60)
         return String.format("%02d:%02d", hours, minutes)
     }
 
+    @com.google.firebase.firestore.Exclude
     fun getTodayActiveTime(): String {
         return getFormattedTotalActiveTime()
     }

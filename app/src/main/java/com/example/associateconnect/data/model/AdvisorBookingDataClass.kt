@@ -7,6 +7,7 @@ import com.google.firebase.firestore.PropertyName
 import kotlinx.parcelize.Parcelize
 
 @Parcelize
+@com.google.firebase.firestore.IgnoreExtraProperties
 data class AdvisorBookingDataClass(
     var bookingId: String = "",
     val studentId: String = "",
@@ -66,6 +67,7 @@ data class AdvisorBookingDataClass(
         roomId = ""
     )
 
+    @com.google.firebase.firestore.Exclude
     fun isResponseExpired(): Boolean {
         val deadline = advisorResponseDeadline?.toDate()?.time ?: 0L
         // If deadline is 0 (missing), we assume it's NOT expired to avoid blocking scheduled bookings
@@ -73,10 +75,12 @@ data class AdvisorBookingDataClass(
         return System.currentTimeMillis() > deadline
     }
 
+    @com.google.firebase.firestore.Exclude
     fun isActive(): Boolean {
         return bookingStatus == "pending" && !isResponseExpired()
     }
 
+    @com.google.firebase.firestore.Exclude
     fun getRemainingTimeFormatted(): String {
         val deadline = advisorResponseDeadline?.toDate()?.time ?: 0L
         val remaining = deadline - System.currentTimeMillis()
@@ -88,6 +92,7 @@ data class AdvisorBookingDataClass(
     }
 
     // 🔥 FIX: Safe timestamp conversion methods
+    @com.google.firebase.firestore.Exclude
     fun getFormattedBookingTime(): String {
         return try {
             val ts = bookingTimestamp ?: timestamp
@@ -102,6 +107,7 @@ data class AdvisorBookingDataClass(
         }
     }
 
+    @com.google.firebase.firestore.Exclude
     fun getFormattedDate(): String {
         return try {
             val ts = bookingTimestamp ?: timestamp
@@ -117,16 +123,19 @@ data class AdvisorBookingDataClass(
     }
 
     // 🔥 ADD: Get timestamp as Long for calculations
+    @com.google.firebase.firestore.Exclude
     fun getBookingTimestampAsLong(): Long {
         // Default to 0L check to prevent "Today" false positives
         return (bookingTimestamp ?: timestamp)?.toDate()?.time ?: 0L
     }
     
+    @com.google.firebase.firestore.Exclude
     fun getAdvisorResponseDeadlineAsLong(): Long {
          return advisorResponseDeadline?.toDate()?.time ?: 0L
     }
 
     // 🔥 ADD: Check if booking is recent (within 24 hours)
+    @com.google.firebase.firestore.Exclude
     fun isRecent(): Boolean {
         val bookingTime = getBookingTimestampAsLong()
         val twentyFourHoursAgo = System.currentTimeMillis() - (24 * 60 * 60 * 1000)
@@ -134,6 +143,7 @@ data class AdvisorBookingDataClass(
     }
 
     // 🔥 ADD: Get display text for status
+    @com.google.firebase.firestore.Exclude
     fun getStatusDisplayText(): String {
         return when (bookingStatus) {
             "pending" -> "Pending Response"
@@ -147,6 +157,7 @@ data class AdvisorBookingDataClass(
         }
     }
 
+    @com.google.firebase.firestore.Exclude
     fun getStatusColor(): Int {
         return when (bookingStatus) {
             "pending" -> R.color.orange

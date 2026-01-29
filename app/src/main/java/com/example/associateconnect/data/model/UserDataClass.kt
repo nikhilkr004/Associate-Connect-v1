@@ -3,6 +3,7 @@ package com.example.associateconnect.data.model
 import com.google.firebase.firestore.PropertyName
 import java.util.Date
 
+@com.google.firebase.firestore.IgnoreExtraProperties
 data class UserDataClass(
     var userId: String = "",
     val name: String = "",
@@ -18,5 +19,5 @@ data class UserDataClass(
     val walletBalance: Double = 0.0,
     val fcmToken: String? = null,
     val favoriteAdvisors: List<String> = emptyList(),
-    val stability: String? = null
+    val stability: Long? = null
 )
