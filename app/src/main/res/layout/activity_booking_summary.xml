@@ -369,6 +369,18 @@
                     android:textColor="@color/green"
                     android:lineSpacingExtra="4dp"/>
 
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnAddCalendar"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:text="Add to Calendar"
+                    android:textColor="@color/green"
+                    app:strokeColor="@color/green"
+                    app:strokeWidth="1dp"
+                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                    android:visibility="visible"/>
+
             </LinearLayout>
 
 

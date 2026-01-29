@@ -308,10 +308,85 @@ class BookingSummaryActivity : AppCompatActivity() {
         binding.btnReject.setOnClickListener {
             viewModel.rejectBooking(booking)
         }
+        
+        binding.btnAddCalendar.setOnClickListener {
+             val times = parseBookingStartEndTime()
+             if (times != null) {
+                 val (start, end) = times
+                 val intent = Intent(Intent.ACTION_INSERT).apply {
+                     data = android.provider.CalendarContract.Events.CONTENT_URI
+                     putExtra(android.provider.CalendarContract.Events.TITLE, "Session with ${booking.studentName}")
+                     putExtra(android.provider.CalendarContract.Events.DESCRIPTION, "Purpose: ${booking.purpose}\nNotes: ${booking.additionalNotes}")
+                     putExtra(android.provider.CalendarContract.Events.EVENT_LOCATION, "Associate Connect App")
+                     putExtra(android.provider.CalendarContract.EXTRA_EVENT_BEGIN_TIME, start)
+                     putExtra(android.provider.CalendarContract.EXTRA_EVENT_END_TIME, end)
+                 }
+                 try {
+                     startActivity(intent)
+                 } catch (e: Exception) {
+                     Toast.makeText(this, "Calendar app not found", Toast.LENGTH_SHORT).show()
+                 }
+             } else {
+                 Toast.makeText(this, "Could not parse date/time", Toast.LENGTH_SHORT).show()
+             }
+        }
 
         binding.btnStartCall.setOnClickListener {
              val currentAdvisorId = FirebaseAuth.getInstance().currentUser?.uid ?: ""
+             
+             // Restriction Check for Scheduled Bookings
+             if (booking.bookingCategory.equals("Scheduled", ignoreCase = true)) {
+                 val times = parseBookingStartEndTime()
+                 if (times != null) {
+                     val (start, end) = times
+                     val now = System.currentTimeMillis()
+                     val tenMinutesBefore = start - (10 * 60 * 1000)
+                     
+                     if (now < tenMinutesBefore) {
+                         Toast.makeText(this, "You can start the call 10 minutes before the scheduled time.", Toast.LENGTH_LONG).show()
+                         return@setOnClickListener
+                     }
+                      // Optional: Restrict late joining? Usually not strict, but user asked for "when slot time is there".
+                      // If call is over (now > end), technically they shouldn't start, but maybe allow for wrap up.
+                      // Let's stick to start restriction for now.
+                 }
+             }
+             
              viewModel.initiateCall(booking, currentAdvisorId, booking.advisorName)
+        }
+    }
+
+    private fun parseBookingStartEndTime(): Pair<Long, Long>? {
+        return try {
+            // expected date format: "dd MMM yyyy" e.g., "11 Feb 2024" (Based on AdvisorBookingAdapter logic or typical usage)
+            // expected slot format: "10:00 AM - 11:00 AM"
+            val dateStr = booking.bookingDate
+            val slotStr = booking.bookingSlot
+            
+            if (dateStr.isEmpty() || slotStr.isEmpty()) return null
+            
+            val times = slotStr.split("-")
+            if (times.size != 2) return null
+            
+            val startTimeStr = times[0].trim()
+            val endTimeStr = times[1].trim()
+            
+            val dateFormat = java.text.SimpleDateFormat("dd MMM yyyy hh:mm a", java.util.Locale.getDefault())
+            
+            val startFullStr = "$dateStr $startTimeStr"
+            val endFullStr = "$dateStr $endTimeStr"
+            
+            val startDate = dateFormat.parse(startFullStr)
+            val endDate = dateFormat.parse(endFullStr)
+            
+            if (startDate != null && endDate != null) {
+                Pair(startDate.time, endDate.time)
+            } else {
+                null
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+            null
         }
     }
     
