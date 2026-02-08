@@ -154,7 +154,7 @@ class MainActivity : AppCompatActivity() {
             CurvedBottomNavigation.Model(
                 id = 5,
                 title = "",
-                icon = R.drawable.ic_chat
+                icon = R.drawable.ic_clock
             )
         )
 
@@ -163,6 +163,14 @@ class MainActivity : AppCompatActivity() {
                 id = 2,
                 title = "",
                 icon = R.drawable.user
+            )
+        )
+        
+        bottomNavigation.add(
+            CurvedBottomNavigation.Model(
+                id = 6,
+                title = "",
+                icon = R.drawable.community // Temporary icon until ic_community is available
             )
         )
 
@@ -174,6 +182,7 @@ class MainActivity : AppCompatActivity() {
                 3 -> replaceFragment(com.example.associateconnect.ui.Dashboard.DashboardFragment())
                 4 -> replaceFragment(com.example.associateconnect.ui.earnings.EarningsFragment())
                 5 -> replaceFragment(com.example.associateconnect.ui.chatlist.ChatListFragment())
+                6 -> replaceFragment(com.example.associateconnect.ui.community.AdvisorCommunityFragment())
             }
         }
 

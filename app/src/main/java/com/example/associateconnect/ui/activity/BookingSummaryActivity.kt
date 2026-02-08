@@ -358,10 +358,10 @@ class BookingSummaryActivity : AppCompatActivity() {
 
     private fun parseBookingStartEndTime(): Pair<Long, Long>? {
         return try {
-            // expected date format: "dd MMM yyyy" e.g., "11 Feb 2024" (Based on AdvisorBookingAdapter logic or typical usage)
-            // expected slot format: "10:00 AM - 11:00 AM"
+            // Raw bookingDate is "dd/MM/yyyy" (e.g., 31/01/2026) based on screenshot
+            // Slot is "hh:mm a - hh:mm a" (e.g., 02:24 pm)
             val dateStr = booking.bookingDate
-            val slotStr = booking.bookingSlot
+            val slotStr = booking.bookingSlot.uppercase(java.util.Locale.getDefault()) // Normalize am/pm to AM/PM
             
             if (dateStr.isEmpty() || slotStr.isEmpty()) return null
             
@@ -371,14 +371,22 @@ class BookingSummaryActivity : AppCompatActivity() {
             val startTimeStr = times[0].trim()
             val endTimeStr = times[1].trim()
             
-            val dateFormat = java.text.SimpleDateFormat("dd MMM yyyy hh:mm a", java.util.Locale.getDefault())
+            // Try dd/MM/yyyy first (most likely based on screenshot)
+            var dateFormat = java.text.SimpleDateFormat("dd/MM/yyyy hh:mm a", java.util.Locale.getDefault())
             
-            val startFullStr = "$dateStr $startTimeStr"
-            val endFullStr = "$dateStr $endTimeStr"
+            var startFullStr = "$dateStr $startTimeStr"
+            var endFullStr = "$dateStr $endTimeStr"
             
-            val startDate = dateFormat.parse(startFullStr)
-            val endDate = dateFormat.parse(endFullStr)
+            var startDate = try { dateFormat.parse(startFullStr) } catch (e: Exception) { null }
+            var endDate = try { dateFormat.parse(endFullStr) } catch (e: Exception) { null }
             
+            // Fallback to dd MMM yyyy if first attempt fails
+            if (startDate == null || endDate == null) {
+                 dateFormat = java.text.SimpleDateFormat("dd MMM yyyy hh:mm a", java.util.Locale.getDefault())
+                 startDate = try { dateFormat.parse(startFullStr) } catch (e: Exception) { null }
+                 endDate = try { dateFormat.parse(endFullStr) } catch (e: Exception) { null }
+            }
+
             if (startDate != null && endDate != null) {
                 Pair(startDate.time, endDate.time)
             } else {

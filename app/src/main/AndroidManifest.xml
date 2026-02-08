@@ -136,6 +136,18 @@
             tools:ignore="DiscouragedApi" />
         
         <activity
+            android:name=".ui.community.CreatePostActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.MaterialComponents.Light.NoActionBar" />
+            
+        <activity
+            android:name=".ui.community.PostDetailActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.MaterialComponents.Light.NoActionBar" />
+            
+        <activity
             android:name=".ui.activity.SplashScreenActivity"
             android:exported="true">
             <intent-filter>

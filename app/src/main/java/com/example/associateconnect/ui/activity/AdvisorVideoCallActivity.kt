@@ -915,6 +915,7 @@ class AdvisorVideoCallActivity : AppCompatActivity(), ZegoCallManager.ZegoEventL
 
     override fun onDestroy() {
         super.onDestroy()
+        com.example.associateconnect.DialogUtils.hideLoadingDialog()
         callTimer?.cancel()
         callTimer = null
         
