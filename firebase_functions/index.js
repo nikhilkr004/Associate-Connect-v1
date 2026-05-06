@@ -51,23 +51,27 @@ async function handleCallNotification(event, type) {
 
   if (!token) return;
 
+  logger.info(`📞 Processing Call Notification: Type=${type}, CallID=${callId}`);
+  logger.info(`Received Data:`, data);
+  logger.info(`Target Token: ${token.substring(0, 10)}...`);
+
   const payload = {
     token: token,
     data: {
-      type: "call_invite",
-      uuid: callId,
-
       // --- Standardized Keys for User App (IncomingCallActivity) ---
+      notificationType: "call_offer", // "call_offer" or "call_invite"
       CALL_ID: callId,
       CHANNEL_NAME: data.channelName || `call_${callId}`,
-      title: advisorName, // Mapped to 'title' as expected
-      advisorAvatar: data.advisorAvatar || "", // New Field
-      CALL_TYPE: type, // "VIDEO", "AUDIO", "CHAT"
-      BOOKING_ID: data.bookingId || callId,
+      advisorName: advisorName, // REQUIRED
+      advisorAvatar: data.advisorAvatar || "",
       ADVISOR_ID: callerId,
-      urgencyLevel: data.urgencyLevel || "Medium", // "Scheduled" or "Medium"
+      CALL_TYPE: type.toUpperCase(), // "VIDEO", "AUDIO", "CHAT"
+      urgencyLevel: data.urgencyLevel || "Medium",
+      BOOKING_ID: data.bookingId || callId,
 
-      // Keep legacy keys just in case
+      // Keep legacy/alternate keys for backward compatibility or dual-platform
+      type: "call_invite",
+      title: advisorName,
       callId: callId,
       channelName: data.channelName || `call_${callId}`,
       callerName: advisorName,
@@ -80,17 +84,25 @@ async function handleCallNotification(event, type) {
       ttl: 60 * 1000,
       notification: {
         clickAction: "FLUTTER_NOTIFICATION_CLICK",
-        channelId: "call_channel"
+        channelId: "call_channel",
+        tag: "call_request", // Helps in replacing old notifications
+        priority: "max",     // Android specific priority
+        visibility: "public"
       }
     },
     apns: {
       headers: {
         "apns-priority": "10",
-        "apns-expiration": "0"
+        "apns-expiration": "0",
+        "apns-push-type": "voip" // Critical for iOS VoIP
       },
       payload: {
         aps: {
-          contentAvailable: true
+          contentAvailable: true,
+          alert: {
+            title: "Incoming Call",
+            body: `${advisorName} is calling you.`
+          }
         }
       }
     }
@@ -117,6 +129,7 @@ async function handleCallNotification(event, type) {
   });
 
   try {
+    logger.info("🚀 Sending FCM Payload:", payload);
     await admin.messaging().send(payload);
     logger.info("Notification sent to", receiverId);
   } catch (error) {
@@ -328,7 +341,7 @@ exports.fallbackMonitor = onSchedule("every 10 minutes", async (event) => {
   return null;
 });
 
-/**
+/**p 
  * Payment Transaction Logic
  * Handles both Instant (per-minute) and Scheduled (fixed) payments
  */

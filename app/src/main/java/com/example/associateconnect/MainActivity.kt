@@ -165,14 +165,6 @@ class MainActivity : AppCompatActivity() {
                 icon = R.drawable.user
             )
         )
-        
-        bottomNavigation.add(
-            CurvedBottomNavigation.Model(
-                id = 6,
-                title = "",
-                icon = R.drawable.community // Temporary icon until ic_community is available
-            )
-        )
 
         // Set click listener
         bottomNavigation.setOnClickMenuListener { model ->
@@ -182,7 +174,6 @@ class MainActivity : AppCompatActivity() {
                 3 -> replaceFragment(com.example.associateconnect.ui.Dashboard.DashboardFragment())
                 4 -> replaceFragment(com.example.associateconnect.ui.earnings.EarningsFragment())
                 5 -> replaceFragment(com.example.associateconnect.ui.chatlist.ChatListFragment())
-                6 -> replaceFragment(com.example.associateconnect.ui.community.AdvisorCommunityFragment())
             }
         }
 
@@ -192,20 +183,50 @@ class MainActivity : AppCompatActivity() {
     }
 
     private lateinit var notificationListener: com.example.associateconnect.Notification.AdvisorAlertManager
+    private var isMonitoring = false
 
     override fun onStart() {
         super.onStart()
-        // Start monitoring for notifications when app is in foreground
-        notificationListener = com.example.associateconnect.Notification.AdvisorAlertManager(this)
-        notificationListener.startAlertMonitoring()
+        if (!isMonitoring) {
+        checkUserRoleAndStartMonitoring()
+        }
+    }
+
+    private fun checkUserRoleAndStartMonitoring() {
+        val uid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid ?: return
+        
+        // Check if Advisor
+        com.google.firebase.firestore.FirebaseFirestore.getInstance()
+            .collection("advisors").document(uid).get()
+            .addOnSuccessListener { doc ->
+                if (doc.exists()) {
+                    // Is Advisor -> Start Advisor Alerts
+                    val prefs = com.example.associateconnect.PreferencesHelper.PreferencesHelper(this)
+                    prefs.saveUserRole(true)
+                    
+                    notificationListener = com.example.associateconnect.Notification.AdvisorAlertManager(this)
+                    notificationListener.startAlertMonitoring()
+                    Log.d("MainActivity", "Started Advisor Alert Monitoring")
+                } else {
+                    // Not an Advisor - potentially handle error or show empty state? 
+                    // Since this is Advisor App, maybe just log or do nothing.
+                    Log.w("MainActivity", "User is not in advisors collection.")
+                }
+                isMonitoring = true
+            }
+            .addOnFailureListener {
+                 // Fallback or retry?
+                 Log.e("MainActivity", "Failed to check role for monitoring")
+            }
     }
 
     override fun onStop() {
         super.onStop()
-        // Stop monitoring when app goes to background
+        // Stop monitoring based on what was initialized
         if (::notificationListener.isInitialized) {
             notificationListener.stopAlertMonitoring()
         }
+        isMonitoring = false
     }
 
     private fun replaceFragment(fragment: Fragment) {

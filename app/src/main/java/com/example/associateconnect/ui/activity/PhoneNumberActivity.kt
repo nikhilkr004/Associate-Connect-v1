@@ -101,6 +101,49 @@ class PhoneNumberActivity : AppCompatActivity() {
         binding.googleSignInBtn.setOnClickListener {
              signInWithGoogle()
         }
+
+        setupLegalNotice()
+    }
+
+    private fun setupLegalNotice() {
+        val fullText = "By continuing, you agree to our Terms of Service and Privacy Policy"
+        val spannableString = android.text.SpannableString(fullText)
+
+        val termsStart = fullText.indexOf("Terms of Service")
+        val termsEnd = termsStart + "Terms of Service".length
+
+        val privacyStart = fullText.indexOf("Privacy Policy")
+        val privacyEnd = privacyStart + "Privacy Policy".length
+
+        // Click for Terms of Service
+        val termsClick = object : android.text.style.ClickableSpan() {
+            override fun onClick(view: android.view.View) {
+                startActivity(Intent(this@PhoneNumberActivity, TermsConditionsActivity::class.java))
+            }
+            override fun updateDrawState(ds: android.text.TextPaint) {
+                super.updateDrawState(ds)
+                ds.isUnderlineText = true
+                ds.color = getColor(R.color.green)
+            }
+        }
+
+        // Click for Privacy Policy
+        val privacyClick = object : android.text.style.ClickableSpan() {
+            override fun onClick(view: android.view.View) {
+                startActivity(Intent(this@PhoneNumberActivity, PrivacyPolicyActivity::class.java))
+            }
+            override fun updateDrawState(ds: android.text.TextPaint) {
+                super.updateDrawState(ds)
+                ds.isUnderlineText = true
+                ds.color = getColor(R.color.green)
+            }
+        }
+
+        spannableString.setSpan(termsClick, termsStart, termsEnd, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        spannableString.setSpan(privacyClick, privacyStart, privacyEnd, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+
+        binding.tvLegalNotice.text = spannableString
+        binding.tvLegalNotice.movementMethod = android.text.method.LinkMovementMethod.getInstance()
     }
 
     private fun signInWithGoogle() {

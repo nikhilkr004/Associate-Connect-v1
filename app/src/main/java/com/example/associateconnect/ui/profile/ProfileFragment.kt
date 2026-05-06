@@ -141,6 +141,12 @@ class ProfileFragment : Fragment() {
             val intent = Intent(requireContext(), TermsConditionsActivity::class.java)
             startActivity(intent)
         }
+
+        // Privacy Policy
+        binding.btnPrivacyPolicy.setOnClickListener {
+            val intent = Intent(requireContext(), com.example.associateconnect.ui.activity.PrivacyPolicyActivity::class.java)
+            startActivity(intent)
+        }
     }
 
     private fun observeViewModel() {

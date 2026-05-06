@@ -59,22 +59,31 @@ object DialogUtils {
     private var loadingDialog: Dialog? = null
 
     fun showLoadingDialog(context: Context, message: String = "") {
-        if (loadingDialog?.isShowing == true) return
+        // If it's showing with the SAME context, just update text (optional) or return
+        if (loadingDialog?.isShowing == true && loadingDialog?.context == context) {
+            return
+        }
 
-        loadingDialog = Dialog(context)
-        loadingDialog?.apply {
-            requestWindowFeature(Window.FEATURE_NO_TITLE)
-            setContentView(R.layout.progress_bar_dialog)
-            setCancelable(false)
+        // If it's showing with a DIFFERENT context (or we want to be safe), dismiss it first
+        hideLoadingDialog()
 
-            window?.apply {
-                setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-                setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        try {
+            loadingDialog = Dialog(context)
+            loadingDialog?.apply {
+                requestWindowFeature(Window.FEATURE_NO_TITLE)
+                setContentView(R.layout.progress_bar_dialog)
+                setCancelable(false)
+                
+                // Set background to transparent
+                window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+                window?.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+    
+                findViewById<TextView>(R.id.loadingText)?.text = message
+    
+                show()
             }
-
-            findViewById<TextView>(R.id.loadingText)?.text = message
-
-            show()
+        } catch (e: Exception) {
+            e.printStackTrace()
         }
     }
 

@@ -32,65 +32,46 @@ class TermsConditionsActivity : AppCompatActivity() {
     }
     
     private fun setupTermsContent() {
+        binding.tvToolbarTitle.text = "Terms & Conditions"
         binding.tvTitle.text = "Associate Connect Terms of Service"
-        binding.tvLastUpdated.text = "Last Updated: Dec 30, 2025"
+        binding.tvLastUpdated.text = "Last Updated: May 06, 2026"
         
         val termsContent = buildString {
-            // Section 1: Introduction
-            append("1. Acceptance of Terms\n\n")
-            append("By accessing and using Associate Connect, you accept and agree to be bound by the terms and provision of this agreement.\n\n\n")
+            append("Please read these Terms of Service (\"Terms\") carefully before using the Associate Connect mobile application.\n\n\n")
             
-            // Section 2: Service Description
-            append("2. Service Description\n\n")
-            append("Associate Connect provides a platform for advisors to connect with users for professional consultations via chat, audio, and video calls. We facilitate the booking, payment, and scheduling processes.\n\n\n")
+            append("1. Agreement to Terms\n\n")
+            append("By accessing or using our Service, you agree to be bound by these Terms and our Privacy Policy. If you disagree with any part of the terms, you may not access the Service.\n\n\n")
             
-            // Section 3: App Permissions & Privacy (CRITICAL FOR PLAY STORE)
-            append("3. App Permissions & Data Usage\n\n")
-            append("To provide our core services, Associate Connect requires specific device permissions. We are transparent about why we need them:\n\n")
+            append("2. Description of Service\n\n")
+            append("Associate Connect is a professional consultation platform connecting verified advisors with users. We provide the technical infrastructure for scheduling, real-time communication (audio/video/chat), and secure payment processing.\n\n\n")
             
-            append("• Camera (CAMERA):\n")
-            append("  Required for Video Calls with users and for capturing profile or document verification photos. We do not access your camera when not in an active session or upload flow.\n\n")
+            append("3. Advisor Eligibility and Conduct\n\n")
+            append("Advisors must:\n")
+            append("• Provide accurate, current, and complete professional information.\n")
+            append("• Maintain the confidentiality of their account credentials.\n")
+            append("• Conduct sessions in a professional manner and according to industry ethics.\n")
+            append("• Not solicit users to take transactions off-platform.\n\n\n")
             
-            append("• Microphone (RECORD_AUDIO):\n")
-            append("  Required for Audio and Video consultations. Audio is transmitted in real-time and is not permanently recorded by the app unless explicitly stated for quality assurance.\n\n")
+            append("4. User Privacy and Data\n\n")
+            append("Your use of the Service is also governed by our Privacy Policy, which is incorporated into these Terms by reference. We respect the privacy of all our participants and handle data in accordance with modern standards and Play Store policies.\n\n\n")
             
-            append("• Notifications (POST_NOTIFICATIONS):\n")
-            append("  Critical for alerting you to new Booking Requests, Incoming Calls, and Chat Messages. Disabling this may cause you to miss paid opportunities.\n\n")
+            append("5. Payments, Fees, and Payouts\n\n")
+            append("• Users agree to pay the fees specified at the time of booking.\n")
+            append("• Advisors agree to the platform's commission structure.\n")
+            append("• Payouts are processed based on completed sessions and are subject to verification for fraud prevention.\n")
+            append("• We use secure third-party payment processors and do not store sensitive payment card details.\n\n\n")
             
-            append("• Phone State (READ_PHONE_STATE):\n")
-            append("  Used to manage call sessions efficiently (e.g., pausing an app call if a GSM phone call arrives) and network identity verification.\n\n")
+            append("6. Intellectual Property\n\n")
+            append("The Service and its original content (excluding content provided by users), features, and functionality are and will remain the exclusive property of Associate Connect and its licensors.\n\n\n")
             
-            append("• Storage / Media:\n")
-            append("  Used to allow you to upload Profile Pictures, Certification Documents, and share files in Chat. We only access files you explicitly select.\n\n")
+            append("7. Limitation of Liability\n\n")
+            append("In no event shall Associate Connect, nor its directors, employees, or partners, be liable for any indirect, incidental, special, consequential or punitive damages resulting from your use of the service.\n\n\n")
             
-            append("• Bluetooth (BLUETOOTH_CONNECT):\n")
-            append("  Used to detect and route audio to your Bluetooth headsets or earbuds during calls.\n\n")
+            append("8. Termination\n\n")
+            append("We may terminate or suspend your account immediately, without prior notice or liability, for any reason whatsoever, including without limitation if you breach the Terms.\n\n\n")
             
-            append("• Full Screen Intent:\n")
-            append("  Used to show a full-screen incoming call interface even when your phone is locked, ensuring you never miss a client call.\n\n\n")
-
-            // Section 4: Advisor Responsibilities
-            append("4. Advisor Responsibilities\n\n")
-            append("• Provide accurate and verifiable professional information.\n")
-            append("• Maintain professional conduct during all interactions.\n")
-            append("• Respect user privacy and confidentiality.\n")
-            append("• Adhere to scheduled booking times.\n\n\n")
-            
-            // Section 5: Payments and Earnings
-            append("5. Payments and Earnings\n\n")
-            append("Earnings are calculated based on session duration (Instant) or fixed fees (Scheduled). Payments are processed securely via our banking partners. We do not store sensitive credit card data on our servers; we use secure tokens.\n\n\n")
-            
-            // Section 6: Prohibited Conduct
-            append("6. Prohibited Conduct\n\n")
-            append("Users and Advisors are prohibited from:\n")
-            append("• Harassment or abusive behavior.\n")
-            append("• Sharing illegal content.\n")
-            append("• Fraudulent activities.\n")
-            append("• Taking transactions off-platform to avoid service fees.\n\n\n")
-            
-            // Section 7: Termination
-            append("7. Termination\n\n")
-            append("We reserve the right to terminate or suspend access to our service immediately, without prior notice or liability, for any reason whatsoever, including without limitation if you breach the Terms.")
+            append("9. Contact Us\n\n")
+            append("If you have any questions about these Terms, please contact us via the Help & Support section.")
         }
         
         binding.tvContent.text = termsContent

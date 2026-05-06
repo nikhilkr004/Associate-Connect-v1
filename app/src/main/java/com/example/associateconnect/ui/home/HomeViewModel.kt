@@ -45,6 +45,9 @@ class HomeViewModel(
     
     private val _navigateToCall = MutableLiveData<CallInfo?>()
     val navigateToCall: LiveData<CallInfo?> = _navigateToCall
+    
+    private val _callLoading = MutableLiveData<Boolean>()
+    val callLoading: LiveData<Boolean> = _callLoading
 
     private var currentAdvisorAvatar: String = ""
 
@@ -122,11 +125,9 @@ class HomeViewModel(
                     currentStatus = AdvisorStatusDataClass.createDefault(advisorId)
                 }
                 
-                currentStatus?.startSession(status, message)
-                if (currentStatus != null) {
-                    advisorRepository.saveStatus(advisorId, currentStatus)
-                    advisorRepository.updateMainAdvisorStatus(advisorId, true, status)
-                }
+                currentStatus.startSession(status, message)
+                advisorRepository.saveStatus(advisorId, currentStatus)
+                advisorRepository.updateMainAdvisorStatus(advisorId, true, status)
             } catch (e: Exception) {
                 _advisorStatus.value = Resource.Error(e.message)
             }
@@ -137,9 +138,9 @@ class HomeViewModel(
         viewModelScope.launch {
             try {
                 val currentStatus = advisorRepository.getAdvisorStatus(advisorId)
-                currentStatus?.endSession()
-                if (currentStatus != null) {
-                    advisorRepository.saveStatus(advisorId, currentStatus)
+                currentStatus?.let {
+                    it.endSession()
+                    advisorRepository.saveStatus(advisorId, it)
                     advisorRepository.updateMainAdvisorStatus(advisorId, false, "offline")
                 }
             } catch (e: Exception) {
@@ -173,21 +174,73 @@ class HomeViewModel(
             
             android.util.Log.d("HomeViewModel", "Initiating Call: Category=${booking.bookingCategory}, Urgency=${callData["urgencyLevel"]}")
             
+            
             bookingRepository.initiateCall(callId, callData, booking.bookingType)
             val isInstant = booking.bookingCategory == "Instant"
             bookingRepository.markBookingAsInProgress(booking.bookingId, isInstant, channelName)
             
-            _navigateToCall.value = CallInfo(
-                callId, 
-                channelName, 
-                currentAdvisorId, 
-                booking.studentId, 
-                advisorName, 
-                booking.bookingId, 
-                booking.bookingCategory,
-                booking.bookingType,
-                if (booking.bookingCategory.equals("Scheduled", ignoreCase = true)) "Scheduled" else "Medium"
-            )
+            // Show Loading
+            _callLoading.postValue(true)
+            
+            // Listen for Acceptance (User Joined)
+            val collectionName = when (booking.bookingType.lowercase()) {
+                "video", "video_call" -> "videoCalls"
+                "audio", "audio_call" -> "audioCalls"
+                "chat", "message" -> "chats"
+                else -> "videoCalls"
+            }
+            
+            val docRef = com.google.firebase.firestore.FirebaseFirestore.getInstance()
+                .collection(collectionName).document(callId)
+                
+            var listener: com.google.firebase.firestore.ListenerRegistration? = null
+            
+            listener = docRef.addSnapshotListener { snapshot, e ->
+                if (e != null) {
+                    _callLoading.postValue(false)
+                    listener?.remove()
+                    return@addSnapshotListener
+                }
+                
+                if (snapshot != null && snapshot.exists()) {
+                    val userJoined = snapshot.getBoolean("userJoined") == true
+                    val status = snapshot.getString("status")
+                    
+                    android.util.Log.d("HomeViewModel", "Call Status Update: ID=$callId, Status=$status, UserJoined=$userJoined")
+
+                    if (userJoined || status == "accepted" || status == "ongoing" || status == "connected") {
+                        // User Accepted!
+                        listener?.remove()
+                        _callLoading.postValue(false)
+                        
+                        _navigateToCall.value = CallInfo(
+                            callId, 
+                            channelName, 
+                            currentAdvisorId, 
+                            booking.studentId, 
+                            advisorName, 
+                            booking.bookingId, 
+                            booking.bookingCategory,
+                            booking.bookingType,
+                            if (booking.bookingCategory.equals("Scheduled", ignoreCase = true)) "Scheduled" else "Medium"
+                        )
+                    } else if (status == "rejected" || status == "ended" || status == "cancelled") {
+                        // User Rejected
+                        listener?.remove()
+                        _callLoading.postValue(false)
+                        // Optional: Show error via another LiveData
+                    }
+                }
+            }
+            
+            // Optional: Backup Timeout (e.g., 60 seconds)
+            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                if (_callLoading.value == true) {
+                    listener?.remove()
+                    _callLoading.postValue(false)
+                    // _errorMessage.value = "Call request timed out"
+                }
+            }, 60000)
         }
     }
     

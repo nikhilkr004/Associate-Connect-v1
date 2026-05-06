@@ -192,7 +192,14 @@ class BookingRepository {
             "chat", "message" -> "chats"
             else -> "videoCalls"
         }
-        db.collection(collectionName).document(callId).set(callData).await()
+        android.util.Log.d("BookingRepo", "initiateCall: Starting call initiation. ID=$callId, Type=$callType, Collection=$collectionName")
+        try {
+            db.collection(collectionName).document(callId).set(callData).await()
+            android.util.Log.d("BookingRepo", "initiateCall: Successfully wrote call document to Firestore.")
+        } catch (e: Exception) {
+            android.util.Log.e("BookingRepo", "initiateCall: Failed to write call document.", e)
+            throw e
+        }
     }
     
     suspend fun updateBookingStatus(bookingId: String, status: String, isInstant: Boolean): Boolean {

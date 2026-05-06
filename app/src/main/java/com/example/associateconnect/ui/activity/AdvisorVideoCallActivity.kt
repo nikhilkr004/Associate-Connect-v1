@@ -115,6 +115,10 @@ class AdvisorVideoCallActivity : AppCompatActivity(), ZegoCallManager.ZegoEventL
         // Identity: Retrieve User ID from Intent (Master Plan Phase 2A)
         studentId = intent.getStringExtra("RECEIVER_ID") ?: intent.getStringExtra("userId") ?: ""
         
+        // Retrieve Advisor Details (for User view)
+        val advisorName = intent.getStringExtra("advisorName")
+        val advisorAvatar = intent.getStringExtra("advisorAvatar")
+        
         // ⚡ BK RULE: Immediate Client-Side Mode Check
         // ⚡ Urgency Level Rule: Immediate Client-Side Mode Check
         val urgencyLevel = intent.getStringExtra("urgencyLevel") ?: ""
@@ -133,14 +137,18 @@ class AdvisorVideoCallActivity : AppCompatActivity(), ZegoCallManager.ZegoEventL
         }
 
         initializeUI()
+        
         setupDraggableLocalVideo()
-        checkPermissionsAndInitialize()
         fetchBookingDetailsAndStartService()
         setupCallControls()
         setupProfileImageView()
         
-        // Role Detection
-        checkUserRole()
+        if (!advisorAvatar.isNullOrEmpty()) {
+             Glide.with(this).load(advisorAvatar).placeholder(R.drawable.user).into(binding.ivUserProfile)
+             binding.ivUserProfile.visibility = View.VISIBLE
+        }
+
+        checkUserRole() // This will trigger initialization after role is determined
     }
 
     private fun initializeUI() {
@@ -227,8 +235,19 @@ class AdvisorVideoCallActivity : AppCompatActivity(), ZegoCallManager.ZegoEventL
             } else {
                  isAdvisor = false
                  binding.tvEarningInfo.visibility = View.GONE
+                 
+                 // If Student, use Advisor Name passed in Intent
+                 val advisorName = intent.getStringExtra("advisorName")
+                 if (!advisorName.isNullOrEmpty()) {
+                     this.userName = advisorName 
+                     binding.tvUserInfo.text = "Connecting with $advisorName..."
+                 }
             }
-        }.addOnFailureListener { isAdvisor = true } // Default to Advisor on error in Advisor App
+            checkPermissionsAndInitialize() // Proceed to init
+        }.addOnFailureListener { 
+            isAdvisor = true // Default
+            checkPermissionsAndInitialize() // Proceed to init
+        } 
     }
 
     private fun checkPermissionsAndInitialize() {
@@ -369,16 +388,29 @@ class AdvisorVideoCallActivity : AppCompatActivity(), ZegoCallManager.ZegoEventL
     private fun updateCallStatusInFirestore() {
         val updates = hashMapOf<String, Any>(
             "status" to "ongoing",
-            "callStartTime" to Timestamp.now(),
-            "startTime" to Timestamp.now(), // Required for index.js payment calc
-            "ratePerMinute" to currentRate, // Write Rate Snapshot
-            "bookingId" to (intent.getStringExtra("BOOKING_REQUEST_ID") ?: intent.getStringExtra("BOOKING_ID") ?: ""), // 🔥 CRITICAL for User App
-            "advisorId" to (auth.currentUser?.uid ?: ""), // 🔥 CRITICAL
-            "userId" to studentId, // 🔥 CRITICAL - User ID must be present from start
-            "advisorJoined" to true,
+            // "callStartTime" to Timestamp.now(), // Only set if not exists? Or update is okay.
+            // "startTime" to Timestamp.now(), 
+            "ratePerMinute" to currentRate,
+            "bookingId" to (intent.getStringExtra("BOOKING_REQUEST_ID") ?: intent.getStringExtra("BOOKING_ID") ?: ""),
             "callType" to "VIDEO"
         )
-
+        
+        if (isAdvisor) {
+            updates["advisorId"] = auth.currentUser?.uid ?: ""
+            updates["advisorJoined"] = true
+            updates["callerId"] = auth.currentUser?.uid ?: ""
+            if (studentId.isNotEmpty()) {
+                updates["userId"] = studentId
+                updates["receiverId"] = studentId
+            }
+        } else {
+             // Client is Student
+             updates["userId"] = auth.currentUser?.uid ?: ""
+             updates["userJoined"] = true
+             // Do not overwrite advisorId
+        }
+        
+        // Merge updates
         db.collection("videoCalls").document(currentCallId)
             .set(updates, com.google.firebase.firestore.SetOptions.merge()) // 🔥 CRITICAL: Use .set() not .update()
             .addOnSuccessListener {

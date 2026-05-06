@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.view.View
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
 import com.bumptech.glide.Glide
 import com.example.associateconnect.R
 import com.example.associateconnect.data.Post
@@ -22,7 +23,7 @@ class PostDetailActivity : AppCompatActivity() {
         
         // Status bar color
         window.statusBarColor = ContextCompat.getColor(this, R.color.white)
-        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = true
 
         // Get Data
         val postJson = intent.getStringExtra("post_data")

@@ -71,4 +71,15 @@ class PreferencesHelper(context: Context) {
     fun getCurrentStep(): Int {
         return sharedPref.getInt("current_step", 1)
     }
+
+    fun saveUserRole(isAdvisor: Boolean) {
+        sharedPref.edit().putBoolean("is_advisor", isAdvisor).apply()
+    }
+
+    fun isAdvisor(): Boolean {
+        // Default false or true? If default is false (User), then Advisor won't be blocked until set.
+        // If default is true (Advisor), then User won't receive calls until set.
+        // Safest: Default false? If I am Advisor, I log in, MainActivity sets it to true.
+        return sharedPref.getBoolean("is_advisor", false)
+    }
 }

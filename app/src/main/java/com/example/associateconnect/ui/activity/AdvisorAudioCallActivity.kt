@@ -289,7 +289,9 @@ class AdvisorAudioCallActivity : AppCompatActivity(), ZegoCallManager.ZegoEventL
             "bookingId" to (intent.getStringExtra("BOOKING_REQUEST_ID") ?: intent.getStringExtra("BOOKING_ID") ?: ""), // 🔥 CRITICAL for User App
             "advisorId" to (auth.currentUser?.uid ?: ""), // 🔥 CRITICAL
             "userId" to studentId, // 🔥 CRITICAL - User ID must be present from start
-            "advisorJoined" to true
+            "advisorJoined" to true,
+            "callerId" to (auth.currentUser?.uid ?: ""), // 🔥 CRITICAL for Notification
+            "receiverId" to studentId // 🔥 CRITICAL for Notification
         )
         
         db.collection("audioCalls").document(currentCallId)

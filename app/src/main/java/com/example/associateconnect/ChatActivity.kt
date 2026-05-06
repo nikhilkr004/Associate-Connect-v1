@@ -19,6 +19,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
@@ -206,8 +207,7 @@ class ChatActivity : AppCompatActivity(), ZegoCallManager.ZegoEventListener {
         // Force Status Bar Visible (White Icons on Black)
         window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN)
         window.statusBarColor = android.graphics.Color.BLACK
-        val view = window.decorView
-        view.systemUiVisibility = view.systemUiVisibility and android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR.inv()
+        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = false
     }
     
     private fun setupUI() {
@@ -471,7 +471,9 @@ class ChatActivity : AppCompatActivity(), ZegoCallManager.ZegoEventListener {
             "bookingId" to bookingId, // 🔥 CRITICAL
             "ratePerMinute" to ratePerMinute,
             "advisorId" to (if (isAdvisor) auth.currentUser?.uid ?: "" else advisorId), 
-            "userId" to studentId // Ensure student ID is preserved or set
+            "userId" to studentId, // Ensure student ID is preserved or set
+            "callerId" to (auth.currentUser?.uid ?: ""), // 🔥 CRITICAL for Notification
+            "receiverId" to studentId // 🔥 CRITICAL for Notification
         )
 
         // Conditional Join Status

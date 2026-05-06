@@ -28,6 +28,9 @@ class BookingSummaryViewModel(
     private val _operationStatus = MutableLiveData<Resource<String>>()
     val operationStatus: LiveData<Resource<String>> = _operationStatus
     
+    private val _callLoading = MutableLiveData<Boolean>()
+    val callLoading: LiveData<Boolean> = _callLoading
+    
     fun fetchUserDetails(uid: String) {
         if (uid.isEmpty()) return
         viewModelScope.launch {
@@ -83,53 +86,77 @@ class BookingSummaryViewModel(
 
     fun initiateCall(booking: AdvisorBookingDataClass, currentAdvisorId: String, advisorName: String) {
         viewModelScope.launch {
-            val callId = java.util.UUID.randomUUID().toString()
-            val channelName = "call_$callId"
-            
-            // Ensure avatar is fetched if empty (fallback or relies on earlier fetch)
-            if (currentAdvisorAvatar.isEmpty()) {
-                 // Try one-shot fetch (blocking-ish) or proceed empty. 
-                 // Best effort: Assume it was fetched or will be fetched.
-                 // Ideally fetchAdvisorDetails is called in init/onCreate.
+            try {
+                val callId = booking.bookingId
+                val channelName = "call_$callId"
+                
+                // Log Student ID to verify
+                android.util.Log.d("BookingSummaryVM", "Initiating Call with StudentID: ${booking.studentId}")
+                if (booking.studentId.isEmpty()) {
+                    _operationStatus.value = Resource.Error("Error: Student ID is missing. Cannot call.")
+                    return@launch
+                }
+
+                if (currentAdvisorAvatar.isEmpty()) {
+                    // Best effort
+                }
+
+                val callType = booking.bookingType ?: "VIDEO" 
+                
+                val callData = mapOf(
+                    "id" to callId,
+                    "CALL_ID" to callId, // Added for standardization
+                    "callerId" to currentAdvisorId,
+                    "advisorId" to currentAdvisorId, // Added for standardization (Common fallback)
+                    "ADVISOR_ID" to currentAdvisorId, // Added for standardization (Primary Key)
+                    "receiverId" to booking.studentId,
+                    "advisorName" to advisorName,
+                    "advisorAvatar" to currentAdvisorAvatar, 
+                    "channelName" to channelName,
+                    "CHANNEL_NAME" to channelName, // Added for standardization
+                    "status" to "initiated",
+                    "timestamp" to com.google.firebase.firestore.FieldValue.serverTimestamp(),
+                    "type" to "call_offer",
+                    "notificationType" to "call_offer", 
+                    "priority" to "high",
+                    "callType" to callType, 
+                    "CALL_TYPE" to callType, // Added for standardization
+                    "urgencyLevel" to if (booking.bookingCategory.equals("Scheduled", ignoreCase = true)) "Scheduled" else "Medium",
+                    "bookingId" to booking.bookingId,
+                    "participants" to java.util.Arrays.asList(currentAdvisorId, booking.studentId)
+                )
+
+                android.util.Log.d("BookingSummaryVM", "Initiating Call: Category=${booking.bookingCategory}, Urgency=${callData["urgencyLevel"]}")
+                android.util.Log.d("BookingSummaryVM", "Call Data Payload: $callData")
+
+                // Show Loading 
+                _callLoading.postValue(true)
+
+                bookingRepository.initiateCall(callId, callData, callType)
+                android.util.Log.d("BookingSummaryVM", "Repository initiateCall returned successfully. Marking as in-progress.")
+                
+                val isInstant = booking.bookingCategory == "Instant"
+                bookingRepository.markBookingAsInProgress(booking.bookingId, isInstant, channelName)
+
+                // NAVIGATE IMMEDIATELY 
+                android.util.Log.d("BookingSummaryVM", "Navigating to Call Activity.")
+                _navigateToCall.value = CallInfo(
+                    callId, 
+                    channelName, 
+                    currentAdvisorId, 
+                    booking.studentId, 
+                    advisorName, 
+                    booking.bookingId,
+                    booking.bookingCategory,
+                    booking.bookingType,
+                    if (booking.bookingCategory.equals("Scheduled", ignoreCase = true)) "Scheduled" else "Medium"
+                )
+            } catch (e: Exception) {
+                android.util.Log.e("BookingSummaryVM", "Failed to initiate call", e)
+                _operationStatus.value = Resource.Error("Failed to initiate call: ${e.message}")
+            } finally {
+                _callLoading.postValue(false)
             }
-
-            val callType = booking.bookingType ?: "VIDEO" // Default to VIDEO
-            
-            val callData = mapOf(
-                "id" to callId,
-                "callerId" to currentAdvisorId,
-                "receiverId" to booking.studentId,
-                "advisorName" to advisorName,
-                "advisorAvatar" to currentAdvisorAvatar, // Added Avatar
-                "channelName" to channelName,
-                "status" to "initiated",
-                "timestamp" to com.google.firebase.firestore.FieldValue.serverTimestamp(),
-                "type" to "call_offer",
-                "notificationType" to if (callType.equals("AUDIO", ignoreCase = true)) "audio_call" else "video_call",
-                "priority" to "high",
-                "callType" to callType,
-                "urgencyLevel" to if (booking.bookingCategory.equals("Scheduled", ignoreCase = true)) "Scheduled" else "Medium",
-                "bookingId" to booking.bookingId,
-                "participants" to java.util.Arrays.asList(currentAdvisorId, booking.studentId)
-            )
-
-            android.util.Log.d("BookingSummaryVM", "Initiating Call: Category=${booking.bookingCategory}, Urgency=${callData["urgencyLevel"]}")
-
-            bookingRepository.initiateCall(callId, callData, callType)
-            val isInstant = booking.bookingCategory == "Instant"
-            bookingRepository.markBookingAsInProgress(booking.bookingId, isInstant, channelName)
-
-            _navigateToCall.value = CallInfo(
-                callId, 
-                channelName, 
-                currentAdvisorId, 
-                booking.studentId, 
-                advisorName, 
-                booking.bookingId,
-                booking.bookingCategory,
-                booking.bookingType,
-                if (booking.bookingCategory.equals("Scheduled", ignoreCase = true)) "Scheduled" else "Medium"
-            )
         }
     }
     

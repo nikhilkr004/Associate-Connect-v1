@@ -292,7 +292,14 @@ class BookingSummaryActivity : AppCompatActivity() {
                 }
                 startActivity(intent)
                 viewModel.onCallNavigationHandled()
-                 finish() // Close summary so when they come back call is done
+            }
+        
+            viewModel.callLoading.observe(this) { isLoading ->
+                if (isLoading) {
+                    com.example.associateconnect.DialogUtils.showLoadingDialog(this, "Calling... Waiting for user to accept.")
+                } else {
+                    com.example.associateconnect.DialogUtils.hideLoadingDialog()
+                }
             }
         }
     }

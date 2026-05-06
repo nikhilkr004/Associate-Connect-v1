@@ -12,7 +12,6 @@ import com.example.associateconnect.data.model.WithdrawalRequest
 import com.example.associateconnect.databinding.ActivityTransactionDetailsBinding
 import com.example.associateconnect.databinding.RowTransactionDetailBinding
 import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.ktx.toObject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -90,7 +89,7 @@ class TransactionDetailsActivity : AppCompatActivity() {
             try {
                 val doc = db.collection("withdrawal_requests").document(requestId).get().await()
                 if (doc.exists()) {
-                    val request = doc.toObject<WithdrawalRequest>()
+                    val request = doc.toObject(WithdrawalRequest::class.java)
                     if (request != null) {
                         withContext(Dispatchers.Main) {
                             showWithdrawalUI(request)

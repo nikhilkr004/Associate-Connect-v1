@@ -5,6 +5,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/white"
+    android:fitsSystemWindows="true"
     tools:context=".ChatActivity">
 
     <!-- Custom Toolbar -->
@@ -104,7 +105,7 @@
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:src="@drawable/menu_bg"
                     app:tint="@color/black"
-                    android:visibility="gone"/>
+                    android:visibility="visible"/>
             </LinearLayout>
 
         </RelativeLayout>

@@ -236,6 +236,14 @@ class HomeFragment : Fragment() {
                 viewModel.onCallNavigationHandled()
             }
         }
+        
+        viewModel.callLoading.observe(viewLifecycleOwner) { isLoading ->
+            if (isLoading) {
+                com.example.associateconnect.DialogUtils.showLoadingDialog(requireContext(), "Calling... Waiting for user to accept.")
+            } else {
+                com.example.associateconnect.DialogUtils.hideLoadingDialog()
+            }
+        }
     }
 
     private fun setupListeners() {
